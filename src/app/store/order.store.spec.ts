@@ -17,6 +17,24 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  it('détail de la ligne choisie : un seul appel par ligne, utilisé à la place du résumé', async () => {
+    store.customer.set({ id: 'CL-1' } as never);
+    store.lines.set([{ msisdn: '0690550123', offerId: '', offerLabel: 'résumé', monthlyPrice: null, isCard: false, simType: 'physique', options: [] }]);
+    store.draft.lineMsisdn = '0690550123';
+    expect(store.selectedLine()?.offerLabel).toBe('résumé');
+
+    const first = store.loadLineDetail('0690550123');
+    const second = store.loadLineDetail('0690550123');
+    http.expectOne('/api/v1/customers/CL-1/lines/0690550123')
+      .flush({ msisdn: '0690550123', offerId: 'bl-60', offerLabel: 'Forfait bloqué 60 Go', monthlyPrice: 22.99, isCard: false, simType: 'esim', options: ['multisim'] });
+    await Promise.all([first, second]);
+
+    expect(store.selectedLine()?.options).toEqual(['multisim']);
+    expect(store.selectedLine()?.offerId).toBe('bl-60');
+    await store.loadLineDetail('0690550123');
+    http.expectNone((r) => r.url.includes('/lines/'));
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'o1' }]);

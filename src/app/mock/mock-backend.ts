@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { defer, delay, of, throwError } from 'rxjs';
 import type { OrderRequest } from '../api/order.api';
 import { APP_CONFIG } from '../config';
-import { Address, Customer, FLOW_LABELS, Identity, Score, Terminal } from '../domain/models';
+import { Address, Customer, FLOW_LABELS, Identity, Line, Score, Terminal } from '../domain/models';
 import {
   acquisitionCashDue,
   hasOneOffPrice,
@@ -93,6 +93,7 @@ export class MockBackend {
     ['GET', /^\/customers\/([^/]+)$/, (m) => this.customerById(m[1])],
     ['PUT', /^\/customers\/([^/]+)$/, (m, req) => this.updateCustomer(m[1], this.body(req))],
     ['GET', /^\/customers\/([^/]+)\/lines$/, (m) => ok(this.customer(m[1]).lines)],
+    ['GET', /^\/customers\/([^/]+)\/lines\/([^/]+)$/, (m) => ok(this.lineDetail(m[1], decodeURIComponent(m[2])))],
     ['GET', /^\/customers\/([^/]+)\/pending-lines$/, (m) => ok(this.customer(m[1]).lines.map((l) => l.msisdn).filter((n) => this.pending.has(n)))],
     ['POST', /^\/customers\/([^/]+)\/lines\/([^/]+)\/rescoring$/, (m) => this.rescore(m[1], m[2])],
     ['GET', /^\/catalog\/offers$/, () => ok(OFFERS)],
@@ -132,6 +133,14 @@ export class MockBackend {
   }
 
   // ----- Client
+
+  /** Détail d'une ligne du client ; 404 si elle ne lui appartient pas. */
+  private lineDetail(id: string, msisdn: string): Line {
+    const n = digits(msisdn);
+    const line = this.customer(id).lines.find((l) => l.msisdn === n);
+    if (!line) throw notFound(`La ligne ${n} n'appartient pas au client ${id}.`);
+    return line;
+  }
 
   private customer(id: string): MockCustomer {
     const customer = this.customers.find((c) => c.id === id);

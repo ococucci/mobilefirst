@@ -124,6 +124,9 @@ export class OrderStore {
   readonly lines = signal<Line[] | null>(null);
   /** Appel des lignes du client courant (fait une seule fois par client). */
   private linesLoad: { customerId: string; promise: Promise<Line[]> } | null = null;
+  /** Détail des lignes choisies (la liste n'en donne qu'un résumé), par N° de ligne, pour le client courant. */
+  readonly lineDetails = signal<Record<string, Line>>({});
+  private readonly lineDetailLoads = new Map<string, Promise<Line>>();
   readonly customerStatus = signal<CustomerStatus | null>(null);
   readonly score = signal<Score | null>(null);
   readonly flow = signal<Flow | null>(null);
@@ -248,7 +251,29 @@ export class OrderStore {
     return promise;
   }
 
+  /**
+   * Détail d'une ligne (offre, options, SIM...), demandé une seule fois par ligne pour le client courant ; deux demandes
+   * simultanées partagent le même appel, et un appel en échec pourra être relancé.
+   */
+  loadLineDetail(msisdn: string): Promise<Line> {
+    const id = this.customer()?.id;
+    if (!id) return Promise.reject(new Error('Aucun client sélectionné'));
+    const key = `${id}|${msisdn}`;
+    const pending = this.lineDetailLoads.get(key);
+    if (pending) return pending;
+    const promise = this.customerApi.line(id, msisdn).then((line) => {
+      // Réponse pour un client qui n'est plus le client courant : ignorée.
+      if (this.customer()?.id === id) this.lineDetails.update((details) => ({ ...details, [msisdn]: line }));
+      return line;
+    });
+    this.lineDetailLoads.set(key, promise);
+    promise.catch(() => this.lineDetailLoads.delete(key));
+    return promise;
+  }
+
   private forgetLines(): void {
+    this.lineDetails.set({});
+    this.lineDetailLoads.clear();
     this.linesLoad = null;
     this.lines.set(null);
     this.pendingLines.set([]);
@@ -341,7 +366,10 @@ export class OrderStore {
   }
 
   selectedLine(): Line | undefined {
-    return this.lines()?.find((l) => l.msisdn === this.draft.lineMsisdn);
+    const msisdn = this.draft.lineMsisdn;
+    if (!msisdn) return undefined;
+    // Détail de la ligne s'il a été chargé, sinon son résumé dans la liste.
+    return this.lineDetails()[msisdn] ?? this.lines()?.find((l) => l.msisdn === msisdn);
   }
 
   /** Terminal ajouté à la commande (modèle et couleur), s'il y en a un. */

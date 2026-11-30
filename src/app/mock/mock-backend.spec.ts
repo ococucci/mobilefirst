@@ -73,6 +73,14 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(pro.prices['silver']).toBeUndefined();
   });
 
+  it('détail d’une ligne par son N° ; 404 si elle n’appartient pas au client', async () => {
+    const line = await firstValueFrom(http.get<{ msisdn: string; options: string[] }>(`${api}/customers/CL-000101/lines/0690550123`));
+    expect(line.msisdn).toBe('0690550123');
+    expect(Array.isArray(line.options)).toBe(true);
+    const error = await firstValueFrom(http.get(`${api}/customers/CL-000101/lines/0690000000`)).catch((e) => e);
+    expect(error.status).toBe(404);
+  });
+
   it('complétion d’adresse', async () => {
     const res = await firstValueFrom(http.get<unknown[]>(`${api}/addresses`, { params: { q: 'Flamboyants' } }));
     expect(res.length).toBe(1);

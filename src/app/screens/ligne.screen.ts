@@ -38,6 +38,11 @@ import { run } from '../ui/run';
         }
       </div>
       @if (lineError()) { <span class="msg ko group-error" id="line-error">{{ lineError() }}</span> }
+      @if (loadingDetail()) {
+        <p class="msg loading" role="status"><span class="spinner"></span> Chargement du détail de la ligne…</p>
+      } @else if (detailError()) {
+        <p class="msg ko" role="alert">{{ detailError() }}</p>
+      }
 
       @if (store.flow() === 'forfait' && (store.selectedLine()?.isCard || !d.lineMsisdn)) {
         <div class="notice orange" style="margin-top: 1rem">
@@ -74,6 +79,8 @@ export class LigneScreen {
   protected readonly reasons = SIM_REASONS;
   protected readonly busy = signal(false);
   protected readonly blocked = signal<string | null>(null);
+  protected readonly loadingDetail = signal(false);
+  protected readonly detailError = signal<string | null>(null);
   protected readonly submitted = signal(false);
   protected readonly lines = computed(() => this.store.lines() ?? []);
   protected readonly flowLabel = computed(() => FLOW_LABELS[this.store.flow() ?? 'forfait']);
@@ -98,17 +105,39 @@ export class LigneScreen {
     return this.store.pendingLines().includes(line.msisdn);
   }
 
+  /** Choix d'une ligne : son détail (offre, options, SIM...) est demandé au backend. */
   protected select(line: Line): void {
     this.store.draft.lineMsisdn = line.msisdn;
     this.blocked.set(null);
+    void this.loadDetail(line.msisdn);
+  }
+
+  /** Charge le détail de la ligne ; renvoie false (avec un message) si l'appel échoue. */
+  private async loadDetail(msisdn: string): Promise<boolean> {
+    // L'erreur HTTP est aussi affichée en bandeau par l'intercepteur.
+    this.detailError.set(null);
+    this.loadingDetail.set(true);
+    try {
+      await this.store.loadLineDetail(msisdn);
+      return true;
+    } catch {
+      if (this.store.draft.lineMsisdn === msisdn) {
+        this.detailError.set('Le détail de la ligne est indisponible : réessayez ou choisissez une autre ligne.');
+      }
+      return false;
+    } finally {
+      this.loadingDetail.set(false);
+    }
   }
 
   async next(): Promise<void> {
     const d = this.store.draft;
-    const line = this.store.selectedLine();
     const customer = this.store.customer();
     this.submitted.set(true);
-    if (!line || !customer || this.reasonError()) return focusFirstError();
+    if (!this.store.selectedLine() || !customer || this.reasonError()) return focusFirstError();
+    // Les étapes suivantes s'appuient sur le détail de la ligne (offre actuelle, options, type de SIM).
+    if (!(await this.loadDetail(d.lineMsisdn!))) return;
+    const line = this.store.selectedLine()!;
 
     // Retour sur cette étape sans changer de ligne ni de raison : on garde les saisies suivantes.
     const key = this.isSim ? `${line.msisdn}|${d.simReason}` : line.msisdn;

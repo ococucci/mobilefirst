@@ -37,6 +37,11 @@ export class CustomerApi {
     return firstValueFrom(this.http.get<Line[]>(`${this.api}/customers/${id}/lines`));
   }
 
+  /** Détail d'une ligne du client (offre, mensualité, type de SIM, options), demandé quand la ligne est choisie. */
+  line(id: string, msisdn: string): Promise<Line> {
+    return firstValueFrom(this.http.get<Line>(`${this.api}/customers/${id}/lines/${encodeURIComponent(msisdn)}`));
+  }
+
   /** Lignes du client ayant une commande en cours (api-order). */
   pendingLines(id: string): Promise<string[]> {
     return firstValueFrom(this.http.get<string[]>(`${this.api}/customers/${id}/pending-lines`));
