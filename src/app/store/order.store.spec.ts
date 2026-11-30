@@ -19,10 +19,10 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
 
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers').flush([{ id: 'o1' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'o1' }]);
     expect(await first).toBe(true);
     expect(await store.loadCatalog()).toBe(false);
-    http.expectNone('/api/v1/catalog/offers');
+    http.expectNone((r) => r.url.endsWith('/catalog/offers'));
     expect(store.offers().map((o) => o.id)).toEqual(['o1']);
 
     const terminals = store.loadTerminals();
@@ -40,7 +40,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     http.verify();
   });
 
-  it('catalogue : territoire de l’adresse du client envoyé, nouvel appel si le territoire change', async () => {
+  it('catalogue : territoire de l’adresse converti pour le catalogue (GUADELOUPE par défaut), nouvel appel s’il change', async () => {
     Object.assign(store.draft.address, { codePostal: '97200', territoire: 'MARTINIQUE' });
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=MARTINIQUE').flush([{ id: 'm1' }]);
@@ -51,7 +51,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     // Adresse modifiée (autre territoire) : le catalogue est redemandé.
     Object.assign(store.draft.address, { codePostal: '97150', territoire: '' });
     const second = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers?territoire=ST-MARTIN').flush([{ id: 's1' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=STMARTIN').flush([{ id: 's1' }]);
     expect(await second).toBe(true);
     expect(store.offers().map((o) => o.id)).toEqual(['s1']);
     http.verify();
@@ -60,7 +60,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
   it('deux demandes simultanées partagent le même appel', async () => {
     const a = store.loadCatalog();
     const b = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers').flush([]);
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([]);
     expect(await Promise.all([a, b])).toEqual([true, false]);
     http.verify();
   });
@@ -81,7 +81,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
   it('une réponse arrivée après reset est ignorée', async () => {
     const stale = store.loadCatalog();
     store.reset();
-    http.expectOne('/api/v1/catalog/offers').flush([{ id: 'ancien' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'ancien' }]);
     await stale;
     expect(store.offers()).toEqual([]);
   });

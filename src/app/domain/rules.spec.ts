@@ -10,6 +10,7 @@ import {
   identityChangeRequiresRescore,
   isOpenMlAvailable,
   nationalNumber,
+  catalogArea,
   hasPriceFor,
   isValidIban,
   isValidIccid,
@@ -240,5 +241,18 @@ describe('terminaux proposés selon la gamme de l’offre', () => {
     expect(hasPriceFor(t, 'gold')).toBe(true);
     expect(hasPriceFor(t, 'nonsub')).toBe(false);
     expect(hasPriceFor(t, undefined)).toBe(false);
+  });
+});
+
+describe('territoire attendu par le catalogue', () => {
+  it('à partir du territoire de l’adresse', () => {
+    expect(catalogArea('GUYANE FRANCAISE')).toBe('GUYANE');
+    expect(catalogArea('Martinique')).toBe('MARTINIQUE');
+    expect(catalogArea('ST-BARTHELEMY')).toBe('STBARTHELEMY');
+    expect(catalogArea('Saint-Barthélemy')).toBe('STBARTHELEMY');
+    expect(catalogArea('ST-MARTIN')).toBe('STMARTIN');
+    expect(catalogArea('GUADELOUPE')).toBe('GUADELOUPE');
+    expect(catalogArea('')).toBe('GUADELOUPE');
+    expect(catalogArea(undefined)).toBe('GUADELOUPE');
   });
 });

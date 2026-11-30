@@ -4,7 +4,7 @@ import { CatalogApi } from '../api/catalog.api';
 import { CustomerApi } from '../api/customer.api';
 import { HardwareApi } from '../api/hardware.api';
 import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Score, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
-import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor } from '../domain/rules';
+import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea } from '../domain/rules';
 
 export type CustomerStatus = 'connu' | 'controle' | 'cree';
 
@@ -157,14 +157,15 @@ export class OrderStore {
 
   /** Catalogue des offres, appelé une seule fois par commande ; renvoie true s'il vient d'être chargé. */
   loadCatalog(): Promise<boolean> {
-    // Le catalogue dépend du territoire de l'adresse du client : il est rappelé si le territoire a changé
+    // Le catalogue dépend du territoire de l'adresse du client, converti en valeur attendue par le catalogue
+    // (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) : il est rappelé si cette valeur a changé
     // (adresse de facturation modifiée à l'étape Client), sinon il reste en cache pour la commande.
-    const territoire = this.territoire();
-    if (territoire !== this.offersTerritoire) {
+    const area = catalogArea(this.territoire());
+    if (area !== this.offersTerritoire) {
       this.loads.delete('offers');
-      this.offersTerritoire = territoire;
+      this.offersTerritoire = area;
     }
-    return this.once('offers', () => this.catalogApi.offers(territoire || undefined), (v) => this.offers.set(v));
+    return this.once('offers', () => this.catalogApi.offers(area), (v) => this.offers.set(v));
   }
 
   /** Territoire de l'adresse du client (celui de l'adresse, ou à défaut déduit de son code postal). */

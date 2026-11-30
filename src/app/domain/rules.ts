@@ -124,6 +124,20 @@ function differs(before: object, after: object): boolean {
  * Territoire déduit du code postal : Saint-Martin (97150) et Saint-Barthélemy (97133) avant le reste de la
  * Guadeloupe (971), puis Martinique (972) et Guyane (973) ; sinon France. Vide sans code postal.
  */
+/**
+ * Territoire attendu par le catalogue (Castor) à partir du territoire de l'adresse : GUYANE, MARTINIQUE,
+ * STBARTHELEMY, STMARTIN, sinon GUADELOUPE (valeur par défaut, y compris sans territoire).
+ */
+export function catalogArea(area: string | null | undefined): string {
+  const value = (area ?? '').toUpperCase();
+  if (value.includes('GUYANE')) return 'GUYANE';
+  if (value.includes('MARTINIQUE')) return 'MARTINIQUE';
+  // Saint-Barthélemy avant Saint-Martin ; les accents éventuels sont retirés (« ST-BARTHÉLEMY »).
+  if (value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes('BARTHELEMY')) return 'STBARTHELEMY';
+  if (value.includes('MARTIN')) return 'STMARTIN';
+  return 'GUADELOUPE';
+}
+
 export function territoireFromCodePostal(codePostal: string | null | undefined): string {
   const cp = (codePostal ?? '').trim();
   if (!cp) return '';
