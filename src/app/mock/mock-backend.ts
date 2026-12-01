@@ -99,6 +99,7 @@ export class MockBackend {
     ['GET', /^\/catalog\/offers$/, () => ok(OFFERS)],
     ['GET', /^\/catalog\/countries$/, () => ok(COUNTRIES)],
     ['GET', /^\/eligibleOffers\/([^/]+)$/, (m) => ok(this.eligibleOffers(decodeURIComponent(m[1])))],
+    ['GET', /^\/eligibleOptions\/([^/]+)$/, (m) => ok(this.eligibleOptions(decodeURIComponent(m[1])))],
     ['GET', /^\/numbers\/available$/, () => ok(AVAILABLE_NUMBERS.filter((n) => !this.reserved.has(n)))],
     ['POST', /^\/open-ml\/sponsor-checks$/, (_, req) => ok(this.sponsor(this.body<{ sponsor: string }>(req).sponsor ?? ''))],
     ['GET', /^\/hardware\/terminals$/, () => ok(this.terminals)],
@@ -131,6 +132,11 @@ export class MockBackend {
     if (!current) return [];
     const internet = current.family === 'internet';
     return OFFERS.filter((o) => o.id !== currentOfferId && (o.family === 'internet') === internet);
+  }
+
+  /** Service eligibleOptions bouchonné : toutes les options de l'offre, sauf la montre (vendue seulement avec la montre). */
+  private eligibleOptions(offerId: string) {
+    return OFFERS.find((o) => o.id === offerId)?.options.filter((o) => o.id !== 'montre') ?? [];
   }
 
   /** api RHOC bouchonnée : un nouveau jeton à chaque recherche. */

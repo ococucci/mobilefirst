@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Country, Offer } from '../domain/models';
+import { Country, Offer, OfferOption } from '../domain/models';
 import { APP_CONFIG } from '../config';
 
 /** Résultat de la recherche du sponsor Open ML (api RHOC). */
@@ -32,6 +32,11 @@ export class CatalogApi {
   eligibleOffers(currentOfferId: string, territoire?: string): Promise<Offer[]> {
     const params: Record<string, string> = territoire ? { territoire } : {};
     return firstValueFrom(this.http.get<Offer[]>(`${this.api}/eligibleOffers/${encodeURIComponent(currentOfferId)}`, { params }));
+  }
+
+  /** Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions). */
+  eligibleOptions(offerId: string): Promise<OfferOption[]> {
+    return firstValueFrom(this.http.get<OfferOption[]>(`${this.api}/eligibleOptions/${encodeURIComponent(offerId)}`));
   }
 
   availableNumbers(): Promise<string[]> {

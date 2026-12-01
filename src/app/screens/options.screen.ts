@@ -58,7 +58,8 @@ export class OptionsScreen {
   protected readonly loadingOffers = signal(false);
 
   constructor() {
-    void run(this.loadingOffers, async () => void (await this.store.loadCatalog()));
+    // Catalogue (offre actuelle de la ligne) et options proposées pour cette offre (eligibleOptions).
+    void run(this.loadingOffers, async () => void (await Promise.all([this.store.loadCatalog(), this.store.loadEligibleOptions()])));
   }
   protected readonly error = signal<string | null>(null);
   protected readonly fmt = formatMsisdn;

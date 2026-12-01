@@ -90,6 +90,12 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(await ids('ie-4g')).toContain('home-5g');
   });
 
+  it('options proposées en modification d’options (eligibleOptions)', async () => {
+    const ids = (await firstValueFrom(http.get<{ id: string }[]>(`${api}/eligibleOptions/bl-60`))).map((o) => o.id);
+    expect(ids).toContain('multisim');
+    expect(ids).not.toContain('montre');
+  });
+
   it('complétion d’adresse', async () => {
     const res = await firstValueFrom(http.get<unknown[]>(`${api}/addresses`, { params: { q: 'Flamboyants' } }));
     expect(res.length).toBe(1);

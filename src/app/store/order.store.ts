@@ -143,6 +143,9 @@ export class OrderStore {
   readonly eligibleOffers = signal<Offer[]>([]);
   /** Offre actuelle et territoire pour lesquels les offres compatibles ont été chargées. */
   private eligibleKey: string | null = null;
+  /** Modification d'options : options proposées pour l'offre actuelle de la ligne (service eligibleOptions). */
+  readonly eligibleOptions = signal<OfferOption[] | null>(null);
+  private eligibleOptionsOfferId: string | null = null;
   /** Terminaux, chargés à l'écran Matériel et paiement. */
   readonly terminals = signal<Terminal[]>([]);
   /** Numéros disponibles (api ressource), chargés à l'écran Forfait d'une nouvelle ligne. */
@@ -193,6 +196,21 @@ export class OrderStore {
       this.eligibleOffers.set([]);
     }
     return this.once('eligible', () => this.catalogApi.eligibleOffers(current, area), (v) => this.eligibleOffers.set(v));
+  }
+
+  /** Modification d'options : options proposées pour l'offre actuelle de la ligne, rappelées si la ligne change d'offre. */
+  loadEligibleOptions(): Promise<boolean> {
+    const current = this.selectedLine()?.offerId;
+    if (!current) {
+      this.eligibleOptions.set(null);
+      return Promise.resolve(false);
+    }
+    if (current !== this.eligibleOptionsOfferId) {
+      this.loads.delete('eligibleOptions');
+      this.eligibleOptionsOfferId = current;
+      this.eligibleOptions.set(null);
+    }
+    return this.once('eligibleOptions', () => this.catalogApi.eligibleOptions(current), (v) => this.eligibleOptions.set(v));
   }
 
   /** Territoire de l'adresse du client (celui de l'adresse, ou à défaut déduit de son code postal). */
@@ -353,6 +371,8 @@ export class OrderStore {
     this.offersTerritoire = null;
     this.eligibleKey = null;
     this.eligibleOffers.set([]);
+    this.eligibleOptionsOfferId = null;
+    this.eligibleOptions.set(null);
     this.offers.set([]);
     this.terminals.set([]);
     this.availableNumbers.set([]);
@@ -375,7 +395,14 @@ export class OrderStore {
 
   /** Offre dont dépendent les options : l'offre choisie, ou l'offre actuelle de la ligne pour une modification d'options. */
   optionsOffer(): Offer | undefined {
-    return this.flow() === 'options' ? this.offer(this.selectedLine()?.offerId) : this.selectedOffer();
+    if (this.flow() !== 'options') return this.selectedOffer();
+    const line = this.selectedLine();
+    const offer = this.offer(line?.offerId);
+    const eligible = this.eligibleOptions();
+    if (!offer || !eligible) return offer;
+    // Options proposées (eligibleOptions), plus les options incluses et celles déjà actives sur la ligne (à pouvoir retirer).
+    const ids = new Set(eligible.map((o) => o.id));
+    return { ...offer, options: offer.options.filter((o) => o.included || ids.has(o.id) || !!line?.options.includes(o.id)) };
   }
 
   option(id: string): OfferOption | undefined {
