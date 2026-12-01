@@ -258,8 +258,17 @@ export class ForfaitScreen {
   protected readonly euro = formatEuro;
   protected readonly levelLabel = levelLabel;
 
-  protected readonly allowed = computed(() => allowedFamilies(this.store.score() ?? 'vert'));
-  protected readonly familyOffers = computed(() => this.store.offers().filter((o) => o.family === this.familyId()));
+  /** Offres proposées : tout le catalogue, ou pour un changement de forfait les offres compatibles avec l'offre actuelle. */
+  protected readonly proposedOffers = computed(() => (this.isChange ? this.store.eligibleOffers() : this.store.offers()));
+  /** Familles autorisées par le score ; en changement de forfait, seulement celles qui ont une offre compatible. */
+  protected readonly allowed = computed(() => {
+    const byScore = allowedFamilies(this.store.score() ?? 'vert');
+    // Tant que les offres compatibles ne sont pas chargées, on ne restreint pas (sinon la famille choisie serait perdue).
+    if (!this.isChange || !this.proposedOffers().length) return byScore;
+    const families = new Set(this.proposedOffers().map((o) => o.family));
+    return byScore.filter((f) => families.has(f));
+  });
+  protected readonly familyOffers = computed(() => this.proposedOffers().filter((o) => o.family === this.familyId()));
   protected readonly familyLabel = computed(() => FAMILIES.find((f) => f.id === this.familyId())?.label ?? '');
 
   constructor() {
@@ -267,16 +276,24 @@ export class ForfaitScreen {
     // Numéros et catalogue ne sont appelés qu'une fois par commande : au retour sur l'écran, ils sont déjà là.
     if (!this.isChange) void run(this.loadingNumbers, async () => void (await this.store.loadNumbers()));
     void run(this.loadingOffers, async () => {
-      if (await this.store.loadCatalog()) this.openOnCurrentFamily();
+      // Catalogue (offre actuelle de la ligne) et, pour un changement de forfait, offres compatibles (eligibleOffers).
+      await Promise.all([this.store.loadCatalog(), this.isChange ? this.store.loadEligibleOffers() : Promise.resolve(false)]);
+      this.openOnCurrentFamily();
     });
   }
 
   /** Changement de forfait : une fois le catalogue chargé, on ouvre sur la famille de l'offre actuelle de la ligne. */
   private openOnCurrentFamily(): void {
-    if (!this.isChange || this.store.draft.offerId) return;
+    if (!this.isChange) return;
+    const allowed = this.allowed();
+    // Offre déjà choisie mais plus proposée (ligne ou territoire changé) : choix à refaire.
+    const d = this.store.draft;
+    if (d.offerId && !this.proposedOffers().some((o) => o.id === d.offerId)) d.offerId = null;
+    if (d.offerId) return;
     const family = this.store.offer(this.store.selectedLine()?.offerId)?.family;
     // Une ligne Card change d'offre pour un forfait : on ouvre sur une famille avec mensualité.
-    if (family && family !== 'prepaye' && this.allowed().includes(family)) this.selectFamily(family);
+    if (family && family !== 'prepaye' && allowed.includes(family)) this.selectFamily(family);
+    else if (!allowed.includes(this.familyId()) && allowed.length) this.selectFamily(allowed[0]);
   }
 
   /** Libellé de la remise Open ML à afficher sur la vignette de l'offre, si elle est possible pour cette commande. */

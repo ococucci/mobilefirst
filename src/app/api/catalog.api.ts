@@ -28,6 +28,12 @@ export class CatalogApi {
     return firstValueFrom(this.http.get<Offer[]>(`${this.api}/catalog/offers`, { params }));
   }
 
+  /** Offres compatibles avec l'offre actuelle d'une ligne (changement de forfait), vendables sur le territoire. */
+  eligibleOffers(currentOfferId: string, territoire?: string): Promise<Offer[]> {
+    const params: Record<string, string> = territoire ? { territoire } : {};
+    return firstValueFrom(this.http.get<Offer[]>(`${this.api}/eligibleOffers/${encodeURIComponent(currentOfferId)}`, { params }));
+  }
+
   availableNumbers(): Promise<string[]> {
     return firstValueFrom(this.http.get<string[]>(`${this.api}/numbers/available`));
   }

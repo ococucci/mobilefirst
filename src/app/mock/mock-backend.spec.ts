@@ -81,6 +81,15 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(error.status).toBe(404);
   });
 
+  it('offres compatibles avec l’offre actuelle (changement de forfait)', async () => {
+    const ids = async (id: string) => (await firstValueFrom(http.get<{ id: string }[]>(`${api}/eligibleOffers/${id}`))).map((o) => o.id);
+    const fromBl60 = await ids('bl-60');
+    expect(fromBl60).toContain('bl-120');
+    expect(fromBl60).not.toContain('bl-60');
+    expect(fromBl60).not.toContain('ie-4g');
+    expect(await ids('ie-4g')).toContain('home-5g');
+  });
+
   it('complétion d’adresse', async () => {
     const res = await firstValueFrom(http.get<unknown[]>(`${api}/addresses`, { params: { q: 'Flamboyants' } }));
     expect(res.length).toBe(1);

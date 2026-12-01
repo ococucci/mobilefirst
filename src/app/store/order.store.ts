@@ -139,6 +139,10 @@ export class OrderStore {
 
   /** Catalogue des offres, chargé à l'écran Forfait (ou Options). */
   readonly offers = signal<Offer[]>([]);
+  /** Changement de forfait : offres compatibles avec l'offre actuelle de la ligne (service eligibleOffers). */
+  readonly eligibleOffers = signal<Offer[]>([]);
+  /** Offre actuelle et territoire pour lesquels les offres compatibles ont été chargées. */
+  private eligibleKey: string | null = null;
   /** Terminaux, chargés à l'écran Matériel et paiement. */
   readonly terminals = signal<Terminal[]>([]);
   /** Numéros disponibles (api ressource), chargés à l'écran Forfait d'une nouvelle ligne. */
@@ -169,6 +173,26 @@ export class OrderStore {
       this.offersTerritoire = area;
     }
     return this.once('offers', () => this.catalogApi.offers(area), (v) => this.offers.set(v));
+  }
+
+  /**
+   * Changement de forfait : offres compatibles avec l'offre actuelle de la ligne choisie, rappelées si la ligne
+   * (son offre) ou le territoire change, sinon en cache pour la commande.
+   */
+  loadEligibleOffers(): Promise<boolean> {
+    const current = this.selectedLine()?.offerId;
+    if (!current) {
+      this.eligibleOffers.set([]);
+      return Promise.resolve(false);
+    }
+    const area = catalogArea(this.territoire());
+    const key = `${current}|${area}`;
+    if (key !== this.eligibleKey) {
+      this.loads.delete('eligible');
+      this.eligibleKey = key;
+      this.eligibleOffers.set([]);
+    }
+    return this.once('eligible', () => this.catalogApi.eligibleOffers(current, area), (v) => this.eligibleOffers.set(v));
   }
 
   /** Territoire de l'adresse du client (celui de l'adresse, ou à défaut déduit de son code postal). */
@@ -327,6 +351,8 @@ export class OrderStore {
     this.generation++;
     this.loads.clear();
     this.offersTerritoire = null;
+    this.eligibleKey = null;
+    this.eligibleOffers.set([]);
     this.offers.set([]);
     this.terminals.set([]);
     this.availableNumbers.set([]);
@@ -344,7 +370,7 @@ export class OrderStore {
   // ----- Lecture dérivée de l'état -----
 
   offer(id: string | null | undefined): Offer | undefined {
-    return this.offers().find((o) => o.id === id);
+    return this.offers().find((o) => o.id === id) ?? this.eligibleOffers().find((o) => o.id === id);
   }
 
   /** Offre dont dépendent les options : l'offre choisie, ou l'offre actuelle de la ligne pour une modification d'options. */

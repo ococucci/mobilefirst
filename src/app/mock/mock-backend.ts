@@ -98,6 +98,7 @@ export class MockBackend {
     ['POST', /^\/customers\/([^/]+)\/lines\/([^/]+)\/rescoring$/, (m) => this.rescore(m[1], m[2])],
     ['GET', /^\/catalog\/offers$/, () => ok(OFFERS)],
     ['GET', /^\/catalog\/countries$/, () => ok(COUNTRIES)],
+    ['GET', /^\/eligibleOffers\/([^/]+)$/, (m) => ok(this.eligibleOffers(decodeURIComponent(m[1])))],
     ['GET', /^\/numbers\/available$/, () => ok(AVAILABLE_NUMBERS.filter((n) => !this.reserved.has(n)))],
     ['POST', /^\/open-ml\/sponsor-checks$/, (_, req) => ok(this.sponsor(this.body<{ sponsor: string }>(req).sponsor ?? ''))],
     ['GET', /^\/hardware\/terminals$/, () => ok(this.terminals)],
@@ -122,6 +123,14 @@ export class MockBackend {
 
   private body<T>(req: HttpRequest<unknown>): T {
     return (req.body ?? {}) as T;
+  }
+
+  /** Service eligibleOffers bouchonné : depuis une offre mobile, les autres offres mobiles ; depuis Internet, les autres offres Internet. */
+  private eligibleOffers(currentOfferId: string) {
+    const current = OFFERS.find((o) => o.id === currentOfferId);
+    if (!current) return [];
+    const internet = current.family === 'internet';
+    return OFFERS.filter((o) => o.id !== currentOfferId && (o.family === 'internet') === internet);
   }
 
   /** api RHOC bouchonnée : un nouveau jeton à chaque recherche. */
