@@ -25,8 +25,10 @@ import {
   AVAILABLE_NUMBERS,
   COUNTRIES,
   CUSTOMERS,
+  DONOR_OPERATORS,
   MockCustomer,
   ICCID_STOCK,
+  NOT_PORTABLE,
   OFFERS,
   PENDING_ORDER_LINES,
   RESCORE,
@@ -98,6 +100,9 @@ export class MockBackend {
     ['POST', /^\/customers\/([^/]+)\/lines\/([^/]+)\/rescoring$/, (m) => this.rescore(m[1], m[2])],
     ['GET', /^\/catalog\/offers$/, () => ok(OFFERS)],
     ['GET', /^\/catalog\/countries$/, () => ok(COUNTRIES)],
+    ['GET', /^\/catalog\/donor-operators$/, () => ok(DONOR_OPERATORS)],
+    ['GET', /^\/portability\/business-days$/, () => ok(portingDays(new Date()))],
+    ['POST', /^\/portability\/eligibility-checks$/, (_, req) => ok(portability(this.body<{ msisdn: string; rio: string; operator: string }>(req)))],
     ['GET', /^\/eligibleOffers\/([^/]+)$/, (m) => ok(this.eligibleOffers(decodeURIComponent(m[1])))],
     ['GET', /^\/eligibleOptions\/([^/]+)$/, (m) => ok(this.eligibleOptions(decodeURIComponent(m[1])))],
     ['GET', /^\/numbers\/available$/, () => ok(AVAILABLE_NUMBERS.filter((n) => !this.reserved.has(n)))],
@@ -369,4 +374,26 @@ function tokenize(uid: string, iban: string) {
     accountNumber: letters + bban.slice(17, 21),
     ribCheckDigits: bban.slice(21, 23),
   };
+}
+
+/** Bouchon PNM : jours ouvrés à partir du 2e jour ouvré suivant, sur 60 jours. */
+export function portingDays(now: Date): string[] {
+  const days: string[] = [];
+  let skipped = 0;
+  for (let i = 1; i <= 60; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    if (skipped++ >= 1) days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  }
+  return days;
+}
+
+/** Bouchon PNM : le RIO commence par le code de l'opérateur donneur ; certains numéros ne sont pas portables. */
+function portability(r: { msisdn: string; rio: string; operator: string }) {
+  const rio = compact(r.rio ?? '');
+  const reasons: { code: string; label: string }[] = [];
+  if (rio.slice(0, 2) !== r.operator) reasons.push({ code: 'RIO_OPD', label: "Le RIO ne correspond pas à l'opérateur donneur." });
+  if (rio[2] !== 'P') reasons.push({ code: 'RIO_TYPE_CLIENT', label: "Le RIO est celui d'une ligne entreprise." });
+  if (NOT_PORTABLE.includes(digits(r.msisdn ?? ''))) reasons.push({ code: 'MSISDN_INCONNU', label: "Le numéro est inconnu chez l'opérateur donneur." });
+  return { eligible: reasons.length === 0, reasons };
 }

@@ -236,7 +236,17 @@ export const SIM_REASONS: SimReason[] = [
   { id: 'autre', label: 'Autre', fee: false },
 ];
 
-export const DONOR_OPERATORS = ['SFR Caraibes', 'FREE', 'Dauphin Telecom', 'UTS', 'DIGICEL'];
+/** Opérateur donneur pour la portabilité (référentiel PNM) : code sur 2 chiffres et libellé. */
+export interface DonorOperator {
+  id: string;
+  label: string;
+}
+
+/** Éligibilité d'un numéro et de son RIO à la portabilité entrante (API PNM), avec les raisons d'un refus. */
+export interface PortabilityEligibility {
+  eligible: boolean;
+  reasons: { code: string; label: string }[];
+}
 
 export const SIM_LOSS_FEE = 10;
 

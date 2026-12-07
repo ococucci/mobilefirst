@@ -54,7 +54,9 @@ export interface Draft {
     msisdn: string;
     rio: string;
     portedMsisdn: string;
+    /** Code de l'opérateur donneur (référentiel PNM) et son libellé, pour l'affichage. */
     operator: string;
+    operatorLabel: string;
     portingDate: string;
   };
   family: FamilyId;
@@ -86,7 +88,7 @@ const emptyDraft = (): Draft => ({
   identity: emptyIdentity(),
   address: emptyAddress(),
   identitySnapshot: emptyIdentity(),
-  number: { mode: 'nouveau', msisdn: '', rio: '', portedMsisdn: '', operator: '', portingDate: '' },
+  number: { mode: 'nouveau', msisdn: '', rio: '', portedMsisdn: '', operator: '', operatorLabel: '', portingDate: '' },
   family: 'bloque',
   offerId: null,
   options: [],

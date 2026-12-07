@@ -32,12 +32,16 @@ describe('identité', () => {
 });
 
 describe('numéro d’appel', () => {
-  const n = { mode: 'portabilite' as const, msisdn: '', rio: '01P123456ABC', portedMsisdn: '0690112233', operator: 'FREE', portingDate: today };
+  const n = { mode: 'portabilite' as const, msisdn: '', rio: '01P123456ABC', portedMsisdn: '0690112233', operator: '03', portingDate: today };
   it('portabilité complète', () => expect(numberErrors(n, today)).toEqual({}));
   it('portabilité : quatre champs obligatoires', () => {
     expect(Object.keys(numberErrors({ ...n, rio: '', portedMsisdn: '', operator: '', portingDate: '' }, today))).toHaveLength(4);
   });
   it('date de portage passée', () => expect(numberErrors({ ...n, portingDate: '2026-10-28' }, today).portingDate).toBeTruthy());
+  it('date de portage hors des jours proposés par PNM', () => {
+    expect(numberErrors(n, today, [n.portingDate])).toEqual({});
+    expect(numberErrors(n, today, ['2026-12-31']).portingDate).toContain('choisissez un jour proposé');
+  });
   it('nouveau numéro à choisir', () => expect(numberErrors({ ...n, mode: 'nouveau' }, today).msisdn).toBeTruthy());
 });
 

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Country, Offer, OfferOption } from '../domain/models';
+import { Country, DonorOperator, Offer, OfferOption, PortabilityEligibility } from '../domain/models';
 import { APP_CONFIG } from '../config';
 
 /** Résultat de la recherche du sponsor Open ML (api RHOC). */
@@ -52,6 +52,27 @@ export class CatalogApi {
       throw e;
     });
     return this.countriesCache;
+  }
+
+  private operatorsCache?: Promise<DonorOperator[]>;
+
+  /** Opérateurs donneurs pour la portabilité (référentiel PNM), chargés une seule fois. */
+  donorOperators(): Promise<DonorOperator[]> {
+    this.operatorsCache ??= firstValueFrom(this.http.get<DonorOperator[]>(`${this.api}/catalog/donor-operators`)).catch((e) => {
+      this.operatorsCache = undefined;
+      throw e;
+    });
+    return this.operatorsCache;
+  }
+
+  /** Dates de portage possibles selon PNM (jours ouvrés, au format AAAA-MM-JJ). */
+  portingDays(): Promise<string[]> {
+    return firstValueFrom(this.http.get<string[]>(`${this.api}/portability/business-days`));
+  }
+
+  /** Éligibilité PNM d'un numéro et de son RIO à la portabilité entrante (revérifiée par le serveur à la commande). */
+  checkPortability(msisdn: string, rio: string, operator: string, postalCode?: string): Promise<PortabilityEligibility> {
+    return firstValueFrom(this.http.post<PortabilityEligibility>(`${this.api}/portability/eligibility-checks`, { msisdn, rio, operator, postalCode }));
   }
 
   /** Recherche du sponsor Open ML (N° de mobile ou ND) : nom, prénom et jeton RHOC s'il est reconnu. */

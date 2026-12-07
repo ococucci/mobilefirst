@@ -118,7 +118,7 @@ export class ConfirmationScreen {
       cards.push({
         k: "Numéro d'appel",
         v: formatMsisdn(s.orderMsisdn()),
-        s: n.mode === 'portabilite' ? `Portabilité depuis ${n.operator} le ${formatDate(n.portingDate)}` : 'Nouveau numéro',
+        s: n.mode === 'portabilite' ? `Portabilité depuis ${n.operatorLabel || n.operator} le ${formatDate(n.portingDate)}` : 'Nouveau numéro',
         edit: 'forfait',
       });
       cards.push(offerCard());

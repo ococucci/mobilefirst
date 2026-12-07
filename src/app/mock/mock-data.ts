@@ -256,3 +256,11 @@ export const ADDRESSES = [
   { numeroVoie: '1', nomVoie: 'place de la Victoire', codePostal: '97110', commune: 'Pointe-à-Pitre' },
   { numeroVoie: '17', nomVoie: 'route de Gosier', codePostal: '97190', commune: 'Le Gosier' },
 ];
+
+/** Opérateurs donneurs (codes du bouchon PNM du backend). */
+export const DONOR_OPERATORS: { id: string; label: string }[] = [
+  { id: '02', label: 'SFR Caraïbe' }, { id: '03', label: 'Free Caraïbe' }, { id: '04', label: 'Dauphin Telecom' },
+  { id: '05', label: 'UTS Caraïbe' }, { id: '06', label: 'Digicel' },
+];
+/** Numéros inconnus chez l'opérateur donneur (bouchon PNM). */
+export const NOT_PORTABLE = ['0690000666'];

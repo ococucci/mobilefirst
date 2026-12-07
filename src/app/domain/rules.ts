@@ -37,7 +37,7 @@ export function isValidMsisdn(value: string): boolean {
 
 /** Code RIO : 2 chiffres opérateur, P ou E, 6 caractères client, 3 caractères de clé. */
 export function isValidRio(value: string): boolean {
-  return /^\d{2}[PE][A-Z0-9]{6}[A-Z0-9]{3}$/.test(compact(value));
+  return /^\d{2}[PE][A-Z0-9]{6}[A-Z0-9+]{3}$/.test(compact(value));
 }
 
 /** Contrôle ISO 13616 (modulo 97). */

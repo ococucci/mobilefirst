@@ -51,6 +51,21 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(await firstValueFrom(http.post<Sponsor>(`${api}/open-ml/sponsor-checks`, { sponsor: '0690000000' }))).toEqual({ valid: false });
   });
 
+  it('portabilité (PNM) : opérateurs, jours de portage et éligibilité du RIO', async () => {
+    const operators = await firstValueFrom(http.get<{ id: string; label: string }[]>(`${api}/catalog/donor-operators`));
+    expect(operators).toContainEqual({ id: '03', label: 'Free Caraïbe' });
+    const days = await firstValueFrom(http.get<string[]>(`${api}/portability/business-days`));
+    expect(days.length).toBeGreaterThan(30);
+    expect(days.every((d) => ![0, 6].includes(new Date(`${d}T12:00:00`).getDay()))).toBe(true);
+    type Eligibility = { eligible: boolean; reasons: { code: string }[] };
+    const check = (msisdn: string, rio: string, operator: string) =>
+      firstValueFrom(http.post<Eligibility>(`${api}/portability/eligibility-checks`, { msisdn, rio, operator }));
+    expect(await check('0690112233', '03P123456ABC', '03')).toEqual({ eligible: true, reasons: [] });
+    const refused = await check('0690000666', '02P123456ABC', '03');
+    expect(refused.eligible).toBe(false);
+    expect(refused.reasons.map((r) => r.code)).toEqual(['RIO_OPD', 'MSISDN_INCONNU']);
+  });
+
   it('pays pour la nationalité : id et libellé, triés par libellé', async () => {
     const countries = await firstValueFrom(http.get<{ id: string; label: string }[]>(`${api}/catalog/countries`));
     expect(countries.find((c) => c.id === 'FR')?.label).toBe('France');

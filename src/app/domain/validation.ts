@@ -42,7 +42,11 @@ export interface NumberChoice {
   portingDate: string;
 }
 
-export function numberErrors(n: NumberChoice, today = new Date().toISOString().slice(0, 10)): Errors<keyof NumberChoice> {
+/**
+ * Erreurs du choix du numéro. portingDays : dates de portage proposées par PNM, une fois chargées (la date choisie
+ * doit en faire partie).
+ */
+export function numberErrors(n: NumberChoice, today = new Date().toISOString().slice(0, 10), portingDays: string[] = []): Errors<keyof NumberChoice> {
   const e: Errors<keyof NumberChoice> = {};
   if (n.mode === 'nouveau') {
     if (!n.msisdn) e.msisdn = 'Choisissez un numéro dans la liste.';
@@ -55,6 +59,7 @@ export function numberErrors(n: NumberChoice, today = new Date().toISOString().s
   if (!n.operator) e.operator = "L'opérateur donneur est obligatoire.";
   if (!n.portingDate) e.portingDate = "La date d'exécution du portage est obligatoire.";
   else if (n.portingDate < today) e.portingDate = 'La date ne peut pas être dans le passé.';
+  else if (portingDays.length && !portingDays.includes(n.portingDate)) e.portingDate = "Le portage n'est pas possible à cette date : choisissez un jour proposé.";
   return e;
 }
 

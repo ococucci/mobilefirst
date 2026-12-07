@@ -220,6 +220,7 @@ describe('contrôles de saisie', () => {
   it('RIO', () => {
     expect(isValidRio('01P123456ABC')).toBe(true);
     expect(isValidRio('01X123456ABC')).toBe(false);
+    expect(isValidRio('02E123456PU+')).toBe(true);
   });
   it('IBAN (modulo 97)', () => {
     expect(isValidIban('FR76 3000 6000 0112 3456 7890 189')).toBe(true);
