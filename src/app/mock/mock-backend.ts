@@ -256,7 +256,7 @@ export class MockBackend {
   private contract(request: OrderRequest): MockResponse {
     if (!requiresContract(request.flow)) throw refused("Aucun contrat n'est généré pour une modification d'options.");
     const customer = this.customer(request.customerId);
-    const offer = OFFERS.find((o) => o.id === request.offerId);
+    const offer = OFFERS.find((o) => o.id === request.offer?.id);
     const terminal = this.terminals.find((t) => t.id === request.terminal?.id);
     const color = terminal?.colors.find((c) => c.id === request.terminal?.colorId);
     const lines = [
@@ -300,7 +300,7 @@ export class MockBackend {
       throw refused(`La ligne ${msisdn} a une commande en cours : elle ne peut pas être modifiée.`);
     }
 
-    const offer = OFFERS.find((o) => o.id === r.offerId);
+    const offer = OFFERS.find((o) => o.id === r.offer?.id);
     const terminal = r.terminal ? this.terminals.find((t) => t.id === r.terminal?.id) : undefined;
     const color = terminal?.colors.find((c) => c.id === r.terminal?.colorId);
     if (r.terminal && (!terminal || !color)) throw invalid({ terminal: 'Terminal inconnu.' });

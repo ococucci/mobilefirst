@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { OrderApi, OrderRequest } from '../api/order.api';
 import { formatDate, formatEuro, formatMsisdn, formatVoie, maskIban } from '../domain/format';
-import { FLOW_LABELS, Screen, SIM_REASONS } from '../domain/models';
+import { FLOW_LABELS, ProductRef, Screen, SIM_REASONS } from '../domain/models';
 import { hasOneOffPrice, levelLabel, requiresContract } from '../domain/rules';
 import { OrderStore } from '../store/order.store';
 import { Page } from '../ui/page';
@@ -205,6 +205,13 @@ export class ConfirmationScreen {
     const o = d.openMl;
     const openMlSponsor = openMl ? { msisdn: o.msisdn || o.sponsor, lastName: o.lastName, firstName: o.firstName, tokenId: o.tokenId ?? '' } : null;
     const openMlConditionsAccepted = openMl ? d.openMl.conditions : null;
+    // Offre et options en références (id, identifiant BSCS, libellé) ; le serveur les recale sur le catalogue.
+    const offerRef = s.offer(d.offerId);
+    const offer: ProductRef | null = d.offerId ? { id: d.offerId, bscsId: offerRef?.bscsId ?? null, libelle: offerRef?.label ?? null } : null;
+    const options: ProductRef[] = d.options.map((id) => {
+      const o = s.option(id);
+      return { id, bscsId: o?.bscsId ?? null, libelle: o?.label ?? null };
+    });
     const base: OrderRequest = {
       flow: this.flow,
       customerId: s.customer()?.id ?? '',
@@ -225,8 +232,8 @@ export class ConfirmationScreen {
             n.mode === 'nouveau'
               ? { mode: 'nouveau', msisdn: n.msisdn }
               : { mode: 'portabilite', rio: n.rio, portedMsisdn: n.portedMsisdn, operator: n.operator, portingDate: n.portingDate },
-          offerId: d.offerId,
-          options: d.options,
+          offer,
+          options,
           openMlSponsor,
           openMlConditionsAccepted,
           sim: { type: d.hardware.simType, iccid },
@@ -237,9 +244,9 @@ export class ConfirmationScreen {
         };
       }
       case 'forfait':
-        return { ...base, lineMsisdn: d.lineMsisdn, offerId: d.offerId, options: d.options, openMlSponsor, openMlConditionsAccepted };
+        return { ...base, lineMsisdn: d.lineMsisdn, offer, options, openMlSponsor, openMlConditionsAccepted };
       case 'options':
-        return { ...base, lineMsisdn: d.lineMsisdn, options: d.options };
+        return { ...base, lineMsisdn: d.lineMsisdn, options };
       case 'sim':
         return { ...base, lineMsisdn: d.lineMsisdn, simReason: d.simReason, sim: { type: d.hardware.simType, iccid } };
     }

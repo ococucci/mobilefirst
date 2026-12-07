@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Address, Flow, IbanToken, Identity, SimType, Sponsor } from '../domain/models';
+import { Address, Flow, IbanToken, Identity, ProductRef, SimType, Sponsor } from '../domain/models';
 import { APP_CONFIG } from '../config';
 
 /** Corps commun à POST /contracts et POST /orders ; les champs utiles dépendent de la demande. */
@@ -14,9 +14,9 @@ export interface OrderRequest {
   number?:
     | { mode: 'nouveau'; msisdn: string }
     | { mode: 'portabilite'; rio: string; portedMsisdn: string; operator: string; portingDate: string };
-  offerId?: string | null;
+  offer?: ProductRef | null;
   /** Liste complète souhaitée (pour une modification d'options, le serveur calcule ajouts et retraits). */
-  options?: string[];
+  options?: ProductRef[];
   /** Sponsor Open ML renvoyé par la recherche RHOC (N°, nom, prénom, jeton). */
   openMlSponsor?: Sponsor | null;
   /** Le client accepte les 3 conditions Open ML (ou est titulaire de la ligne du sponsor). */

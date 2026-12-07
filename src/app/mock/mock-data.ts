@@ -126,11 +126,19 @@ const LABELS: Record<string, string> = {
  * Options incompatibles. Chaque incompatibilité n'est déclarée que d'un côté, comme le catalogue peut le faire :
  * elle s'applique quand même dans les deux sens.
  */
+/** Identifiants BSCS des options et des offres, comme le bouchon du backend. */
+const OPTION_BSCS_IDS: Record<string, string> = {
+  europe: '301', 'europe-plus': '302', multisim: '303', montre: '304', securite: '305', international: '306',
+};
+const OFFER_BSCS_IDS: Record<string, string> = {
+  'bl-20': '1090', 'bl-60': '1092', 'bl-120': '1094', 'nb-10': '1098', 'nb-100': '1104', 'nb-200': '1112',
+  'ie-4g': '1134', 'home-5g': '1140', 'pp-classique': '1010',
+};
 const INCOMPATIBLE: Record<string, string[]> = {
   'europe-plus': ['europe'],
   montre: ['multisim'],
 };
-const option = (id: string, price: number): OfferOption => ({ id, label: LABELS[id], price, included: false, incompatibleOptions: INCOMPATIBLE[id] ?? [] });
+const option = (id: string, price: number): OfferOption => ({ id, bscsId: OPTION_BSCS_IDS[id], label: LABELS[id], price, included: false, incompatibleOptions: INCOMPATIBLE[id] ?? [] });
 const included = (id: string): OfferOption => ({ ...option(id, 0), included: true });
 /** Remise Open ML décrite comme une promo : code et libellé. */
 const openMl = (monthlyDiscount: number) => ({
@@ -141,8 +149,8 @@ const openMl = (monthlyDiscount: number) => ({
 });
 const promo10 = { id: 'promo-10e-6m', label: '−10 € / 6 mois', monthlyDiscount: 10, durationMonths: 6 };
 
-/** Offres avec leurs options, leur remise (une seule, appliquée automatiquement) et l'éligibilité Open ML. */
-export const OFFERS: Offer[] = [
+/** Offres avec leurs options, leur remise (une seule, appliquée automatiquement) et l'éligibilité Open ML ; bscsId ajouté ensuite. */
+const OFFER_DEFS: Omit<Offer, 'bscsId'>[] = [
   { id: 'bl-20', family: 'bloque', level: 'nonsub', label: 'Forfait bloqué 20 Go', detail: 'Appels 2 h, SMS illimités', price: 15.99, openMl: openMl(5),
     options: [option('europe', 5), option('multisim', 3), option('securite', 2)], promo: null },
   { id: 'bl-60', family: 'bloque', level: 'silver', label: 'Forfait bloqué 60 Go', detail: 'Appels et SMS illimités', price: 22.99, openMl: openMl(10),
@@ -162,6 +170,8 @@ export const OFFERS: Offer[] = [
   { id: 'pp-classique', family: 'prepaye', level: 'card', label: 'Carte Prépayée', detail: 'Sans engagement, rechargeable', price: 10, openMl: { eligible: false },
     options: [], promo: null },
 ];
+/** Offres du catalogue. */
+export const OFFERS: Offer[] = OFFER_DEFS.map((o) => ({ ...o, bscsId: OFFER_BSCS_IDS[o.id] }));
 
 /** Référentiel des pays (id ISO 3166-1 alpha-2, libellé), comme le bouchon du backend. */
 export const COUNTRIES: { id: string; label: string }[] = [

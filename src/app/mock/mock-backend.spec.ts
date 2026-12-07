@@ -31,7 +31,7 @@ describe('bouchons intégrés (mode mock)', () => {
     const terminals = await firstValueFrom(http.get<T[]>(`${api}/hardware/terminals`));
     expect(terminals.find((t) => t.id === 'ip16-128')?.colors.map((c) => c.label)).toContain('bleu');
     const order = {
-      flow: 'acquisition', customerId: 'CL-000101', offerId: 'bl-60', number: { mode: 'nouveau', msisdn: '0690123480' },
+      flow: 'acquisition', customerId: 'CL-000101', offer: { id: 'bl-60', bscsId: null, libelle: null }, number: { mode: 'nouveau', msisdn: '0690123480' },
       terminal: { id: 'ip16-128', colorId: 'ip16-128-bleu', imei: '490154203237518' },
     };
     const { documentId } = await firstValueFrom(http.post<{ documentId: string }>(`${api}/contracts`, order));

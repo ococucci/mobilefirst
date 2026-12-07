@@ -30,11 +30,11 @@ import {
 } from './rules';
 
 const opt = (id: string, price: number, over: Partial<OfferOption> = {}): OfferOption => ({
-  id, label: id.toUpperCase(), price, included: false, incompatibleOptions: [], ...over,
+  id, bscsId: '0', label: id.toUpperCase(), price, included: false, incompatibleOptions: [], ...over,
 });
 
 const offer = (over: Partial<Offer> = {}): Offer => ({
-  id: 'o', family: 'bloque', level: 'silver', label: 'Offre', detail: '', price: 20,
+  id: 'o', bscsId: '1', family: 'bloque', level: 'silver', label: 'Offre', detail: '', price: 20,
   openMl: { eligible: true, monthlyDiscount: 10 },
   options: [opt('a', 5), opt('b', 3), opt('inc', 0, { label: 'Incluse', included: true })],
   promo: null,

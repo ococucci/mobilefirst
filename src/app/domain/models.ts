@@ -23,6 +23,13 @@ export type SimType = 'physique' | 'esim';
 export type PieceType = 'CNI' | 'PASSEPORT';
 
 /** Sponsor Open ML trouvé par api RHOC, envoyé tel quel dans la commande. */
+/** Référence d'un produit (offre ou option) dans une commande : le serveur complète bscsId et libellé depuis le catalogue. */
+export interface ProductRef {
+  id: string;
+  bscsId: string | null;
+  libelle: string | null;
+}
+
 export interface Sponsor {
   /** N° de mobile ou ND du sponsor, au format national. */
   msisdn: string;
@@ -122,6 +129,8 @@ export type OfferLevel = 'nonsub' | 'card' | 'silver' | 'gold' | 'elite' | 'plat
 
 export interface Offer {
   id: string;
+  /** Identifiant de l'offre dans BSCS. */
+  bscsId: string;
   family: FamilyId;
   /** Niveau de l'offre : le terminal est vendu au tarif de ce niveau. */
   level: OfferLevel;
@@ -139,6 +148,8 @@ export interface Offer {
 
 export interface OfferOption {
   id: string;
+  /** Identifiant de l'option dans BSCS. */
+  bscsId: string;
   label: string;
   price: number;
   /** Option incluse dans l'offre : gratuite et toujours active. */
