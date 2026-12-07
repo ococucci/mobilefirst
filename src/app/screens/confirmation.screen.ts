@@ -205,9 +205,11 @@ export class ConfirmationScreen {
     const o = d.openMl;
     const openMlSponsor = openMl ? { msisdn: o.msisdn || o.sponsor, lastName: o.lastName, firstName: o.firstName, tokenId: o.tokenId ?? '' } : null;
     const openMlConditionsAccepted = openMl ? d.openMl.conditions : null;
-    // Offre et options en références (id, identifiant BSCS, libellé) ; le serveur les recale sur le catalogue.
+    // Offre, remise et options en références (id, identifiant BSCS, libellé) ; le serveur les recale sur le catalogue.
     const offerRef = s.offer(d.offerId);
     const offer: ProductRef | null = d.offerId ? { id: d.offerId, bscsId: offerRef?.bscsId ?? null, libelle: offerRef?.label ?? null } : null;
+    const p = offerRef?.promo;
+    const promo: ProductRef | null = offer && p ? { id: p.id, bscsId: p.bscsId ?? null, libelle: p.label } : null;
     const options: ProductRef[] = d.options.map((id) => {
       const o = s.option(id);
       return { id, bscsId: o?.bscsId ?? null, libelle: o?.label ?? null };
@@ -233,6 +235,7 @@ export class ConfirmationScreen {
               ? { mode: 'nouveau', msisdn: n.msisdn }
               : { mode: 'portabilite', rio: n.rio, portedMsisdn: n.portedMsisdn, operator: n.operator, portingDate: n.portingDate },
           offer,
+          promo,
           options,
           openMlSponsor,
           openMlConditionsAccepted,
@@ -244,7 +247,7 @@ export class ConfirmationScreen {
         };
       }
       case 'forfait':
-        return { ...base, lineMsisdn: d.lineMsisdn, offer, options, openMlSponsor, openMlConditionsAccepted };
+        return { ...base, lineMsisdn: d.lineMsisdn, offer, promo, options, openMlSponsor, openMlConditionsAccepted };
       case 'options':
         return { ...base, lineMsisdn: d.lineMsisdn, options };
       case 'sim':

@@ -173,6 +173,8 @@ export interface OpenMl {
 
 export interface Promo {
   id: string;
+  /** Identifiant de la remise dans BSCS. */
+  bscsId: string;
   label: string;
   monthlyDiscount: number;
   durationMonths: number;

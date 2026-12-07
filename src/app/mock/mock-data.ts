@@ -147,7 +147,7 @@ const openMl = (monthlyDiscount: number) => ({
   label: `Open ML −${monthlyDiscount} €/mois`,
   monthlyDiscount,
 });
-const promo10 = { id: 'promo-10e-6m', label: '−10 € / 6 mois', monthlyDiscount: 10, durationMonths: 6 };
+const promo10 = { id: 'promo-10e-6m', bscsId: '2201', label: '−10 € / 6 mois', monthlyDiscount: 10, durationMonths: 6 };
 
 /** Offres avec leurs options, leur remise (une seule, appliquée automatiquement) et l'éligibilité Open ML ; bscsId ajouté ensuite. */
 const OFFER_DEFS: Omit<Offer, 'bscsId'>[] = [
@@ -166,7 +166,7 @@ const OFFER_DEFS: Omit<Offer, 'bscsId'>[] = [
   { id: 'ie-4g', family: 'internet', level: 'nonsub', label: 'Internet Everywhere 4G', detail: '100 Go, routeur nomade', price: 19.99, openMl: openMl(5),
     options: [option('securite', 2)], promo: null },
   { id: 'home-5g', family: 'internet', level: 'silver', label: '4G/5G Home', detail: 'Internet illimité à domicile', price: 34.99, openMl: openMl(10),
-    options: [], promo: { id: 'promo-5e-12m', label: '−5 € / 12 mois', monthlyDiscount: 5, durationMonths: 12 } },
+    options: [], promo: { id: 'promo-5e-12m', bscsId: '2205', label: '−5 € / 12 mois', monthlyDiscount: 5, durationMonths: 12 } },
   { id: 'pp-classique', family: 'prepaye', level: 'card', label: 'Carte Prépayée', detail: 'Sans engagement, rechargeable', price: 10, openMl: { eligible: false },
     options: [], promo: null },
 ];
