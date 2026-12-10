@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CatalogApi } from '../api/catalog.api';
 import { formatEuro, formatMsisdn } from '../domain/format';
 import { DonorOperator, FAMILIES, FamilyId, Offer } from '../domain/models';
-import { allowedFamilies, compatibleOptions, isOpenMlAvailable, levelLabel, openMlDiscount } from '../domain/rules';
+import { allowedFamilies, compact, compatibleOptions, digits, isOpenMlAvailable, levelLabel, openMlDiscount } from '../domain/rules';
 import { NumberChoice, numberErrors, sponsorConditionsError, sponsorError } from '../domain/validation';
 import { OrderStore, emptyOpenMl } from '../store/order.store';
 import { CustomerBanner } from '../ui/customer-banner';
@@ -34,22 +34,22 @@ import { run } from '../ui/run';
               @if (n.mode === 'portabilite') {
                 <div class="grid2" style="margin-top: 1rem">
                   <div class="field">
-                    <label for="rio">Code RIO</label>
-                    <input id="rio" autocomplete="off" placeholder="01P123456ABC" [(ngModel)]="n.rio" (ngModelChange)="portabilityChanged()"
-                      [class.ko]="nerr('rio')" [attr.aria-invalid]="!!nerr('rio')" aria-describedby="rio-error" />
-                    <app-field-error for="rio" [message]="nerr('rio')" />
-                  </div>
-                  <div class="field">
                     <label for="pmsisdn">Numéro à conserver</label>
                     <input id="pmsisdn" type="tel" inputmode="tel" [(ngModel)]="n.portedMsisdn" (ngModelChange)="portabilityChanged()"
                       [class.ko]="nerr('portedMsisdn')" [attr.aria-invalid]="!!nerr('portedMsisdn')" aria-describedby="pmsisdn-error" />
                     <app-field-error for="pmsisdn" [message]="nerr('portedMsisdn')" />
                   </div>
                   <div class="field">
+                    <label for="rio">Code RIO</label>
+                    <input id="rio" autocomplete="off" placeholder="01P123456ABC" [(ngModel)]="n.rio" (ngModelChange)="portabilityChanged()"
+                      [class.ko]="nerr('rio')" [attr.aria-invalid]="!!nerr('rio')" aria-describedby="rio-error" />
+                    <app-field-error for="rio" [message]="nerr('rio')" />
+                  </div>
+                  <div class="field">
                     <label for="op">Opérateur donneur</label>
                     <select id="op" [ngModel]="n.operator" (ngModelChange)="selectOperator($event)" [disabled]="!operators().length"
                       [class.ko]="nerr('operator')" [attr.aria-invalid]="!!nerr('operator')" aria-describedby="op-error">
-                      <option value="" disabled>{{ operators().length ? 'Choisir' : portabilityListsError() ? 'Liste indisponible' : 'Chargement…' }}</option>
+                      <option value="" disabled>{{ operators().length ? 'Choisir' : operatorsError() ? 'Liste indisponible' : 'Chargement…' }}</option>
                       @for (o of operators(); track o.id) { <option [value]="o.id">{{ o.label }}</option> }
                     </select>
                     <app-field-error for="op" [message]="nerr('operator')" />
@@ -58,14 +58,19 @@ import { run } from '../ui/run';
                     <label for="pdate">Date d'exécution du portage</label>
                     <select id="pdate" [(ngModel)]="n.portingDate" [disabled]="!portingDays().length"
                       [class.ko]="nerr('portingDate')" [attr.aria-invalid]="!!nerr('portingDate')" aria-describedby="pdate-error">
-                      <option value="" disabled>{{ portingDays().length ? 'Choisir' : portabilityListsError() ? 'Liste indisponible' : 'Chargement…' }}</option>
+                      <option value="" disabled>{{ portingDatePlaceholder() }}</option>
                       @for (d of portingDays(); track d) { <option [value]="d">{{ dayLabel(d) }}</option> }
                     </select>
                     <app-field-error for="pdate" [message]="nerr('portingDate')" />
+                    @if (checkingPortability()) {
+                      <span class="msg loading"><span class="spinner"></span> Vérification auprès de PNM…</span>
+                    } @else if (portingDays().length && !nerr('portingDate')) {
+                      <span class="msg ok">Numéro portable selon PNM</span>
+                    }
                   </div>
                 </div>
-                @if (portabilityListsError()) { <span class="msg ko">{{ portabilityListsError() }}</span> }
-                <span class="small muted">Les quatre champs sont obligatoires. Le numéro et le RIO sont contrôlés auprès de PNM.</span>
+                @if (operatorsError()) { <span class="msg ko">{{ operatorsError() }}</span> }
+                <span class="small muted">Saisissez le numéro, le RIO puis l'opérateur : ils sont contrôlés auprès de PNM, qui propose ensuite les dates de portage.</span>
               }
             </div>
           </div>
@@ -247,13 +252,18 @@ export class ForfaitScreen {
 
   protected readonly isChange = this.store.flow() === 'forfait';
   protected readonly families = FAMILIES;
-  /** Opérateurs donneurs et dates de portage (API PNM), chargés à l'ouverture de l'écran pour une acquisition. */
+  /** Opérateurs donneurs (API PNM), chargés à l'ouverture de l'écran pour une acquisition. */
   protected readonly operators = signal<DonorOperator[]>([]);
+  protected readonly operatorsError = signal<string | null>(null);
+  /**
+   * Appels PNM séquencés : numéro, RIO et opérateur saisis, puis contrôle d'éligibilité, qui renvoie les dates de
+   * portage si le numéro est portable. portabilityChecked : saisie (numéro|RIO|opérateur) du dernier contrôle.
+   */
   protected readonly portingDays = signal<string[]>([]);
-  protected readonly portabilityListsError = signal<string | null>(null);
-  /** Refus PNM du couple numéro / RIO (affiché sur le RIO jusqu'à ce qu'un des champs contrôlés change). */
   protected readonly portabilityRefusal = signal<string | null>(null);
   protected readonly checkingPortability = signal(false);
+  private portabilityChecked: string | null = null;
+  private portabilitySeq = 0;
   protected readonly today = new Date().toISOString().slice(0, 10);
   /** Catalogue des offres en cours de chargement (au premier passage sur l'écran). */
   protected readonly loadingOffers = signal(false);
@@ -286,7 +296,7 @@ export class ForfaitScreen {
     if (!this.allowed().includes(this.store.draft.family)) this.selectFamily(this.allowed()[0] ?? 'prepaye');
     // Numéros et catalogue ne sont appelés qu'une fois par commande : au retour sur l'écran, ils sont déjà là.
     if (!this.isChange) void run(this.loadingNumbers, async () => void (await this.store.loadNumbers()));
-    if (!this.isChange) void this.loadPortabilityLists();
+    if (!this.isChange) void this.loadOperators();
     void run(this.loadingOffers, async () => {
       // Catalogue (offre actuelle de la ligne) et, pour un changement de forfait, offres compatibles (eligibleOffers).
       await Promise.all([this.store.loadCatalog(), this.isChange ? this.store.loadEligibleOffers() : Promise.resolve(false)]);
@@ -322,15 +332,22 @@ export class ForfaitScreen {
     return offer ? openMlDiscount(offer) : 0;
   }
 
-  private async loadPortabilityLists(): Promise<void> {
+  private async loadOperators(): Promise<void> {
     try {
-      const [operators, days] = await Promise.all([this.catalog.donorOperators(), this.catalog.portingDays()]);
-      this.operators.set(operators);
-      this.portingDays.set(days);
-      this.portabilityListsError.set(null);
+      this.operators.set(await this.catalog.donorOperators());
+      this.operatorsError.set(null);
+      // Retour sur l'écran avec une portabilité déjà saisie : contrôle refait pour retrouver les dates de portage.
+      if (this.portabilityReady()) await this.checkPortability();
     } catch {
-      this.portabilityListsError.set('Opérateurs ou dates de portage indisponibles (PNM) : la portabilité ne peut pas être saisie pour le moment.');
+      this.operatorsError.set('Opérateurs donneurs indisponibles (PNM) : la portabilité ne peut pas être saisie pour le moment.');
     }
+  }
+
+  protected portingDatePlaceholder(): string {
+    if (this.portingDays().length) return 'Choisir';
+    if (this.checkingPortability()) return 'Vérification PNM…';
+    if (this.portabilityRefusal()) return 'Portabilité refusée';
+    return "Saisir d'abord numéro, RIO et opérateur";
   }
 
   protected dayLabel(iso: string): string {
@@ -344,28 +361,61 @@ export class ForfaitScreen {
     this.portabilityChanged();
   }
 
-  /** Numéro, RIO ou opérateur modifié : le contrôle PNM est à refaire. */
+  /** Saisie contrôlée par PNM : numéro|RIO|opérateur. */
+  private portabilityKey(): string {
+    const n = this.store.draft.number;
+    return `${digits(n.portedMsisdn)}|${compact(n.rio)}|${n.operator}`;
+  }
+
+  /** Numéro, RIO et opérateur saisis au bon format : le contrôle PNM peut être lancé. */
+  private portabilityReady(): boolean {
+    const e = numberErrors(this.store.draft.number, this.today);
+    return this.store.draft.number.mode === 'portabilite' && !e.portedMsisdn && !e.rio && !e.operator;
+  }
+
+  /** Numéro, RIO ou opérateur modifié : résultat et dates précédents effacés, contrôle relancé dès que les trois sont saisis. */
   protected portabilityChanged(): void {
+    if (this.portabilityKey() === this.portabilityChecked) return;
+    this.portabilityChecked = null;
+    this.portabilitySeq++;
     this.portabilityRefusal.set(null);
+    this.portingDays.set([]);
+    this.store.draft.number.portingDate = '';
+    if (this.portabilityReady()) void this.checkPortability();
   }
 
   private numberErrors() {
     return numberErrors(this.store.draft.number, this.today, this.portingDays());
   }
 
-  /** Erreur d'un champ du choix du numéro (affichée après une tentative de validation ; le refus PNM, sur le RIO). */
+  /**
+   * Erreur d'un champ du choix du numéro, affichée après une tentative de validation. Le refus PNM s'affiche tout de
+   * suite, sur le RIO ; la date ne peut être choisie qu'une fois le numéro reconnu portable.
+   */
   protected nerr(field: keyof NumberChoice): string | null {
-    if (!this.submitted() || this.isChange) return null;
-    return this.numberErrors()[field] ?? (field === 'rio' ? this.portabilityRefusal() : null);
+    if (this.isChange) return null;
+    if (field === 'rio' && this.portabilityRefusal()) return this.numberErrors().rio ?? this.portabilityRefusal();
+    if (!this.submitted()) return null;
+    const error = this.numberErrors()[field] ?? null;
+    if (field === 'portingDate' && error && !this.portingDays().length && !this.portabilityRefusal()) {
+      return 'Saisissez le numéro, le RIO et l\'opérateur : PNM propose ensuite les dates de portage.';
+    }
+    return error;
   }
 
-  /** Contrôle PNM du numéro et du RIO, une fois les champs saisis au bon format. */
+  /** Contrôle PNM du numéro et du RIO, puis dates de portage si le numéro est portable (une réponse dépassée est ignorée). */
   private async checkPortability(): Promise<void> {
     const n = this.store.draft.number;
+    const key = this.portabilityKey();
+    const seq = ++this.portabilitySeq;
     await run(this.checkingPortability, async () => {
       const r = await this.catalog.checkPortability(n.portedMsisdn, n.rio, n.operator, this.store.draft.address.codePostal || undefined);
+      if (seq !== this.portabilitySeq) return;
       const reasons = r.reasons.map((x) => x.label).join(' ');
+      this.portabilityChecked = key;
       this.portabilityRefusal.set(r.eligible ? null : `Portabilité refusée${reasons ? ' : ' + reasons : '.'}`);
+      this.portingDays.set(r.eligible ? r.portingDays : []);
+      if (!this.portingDays().includes(n.portingDate)) n.portingDate = '';
     });
   }
 
@@ -451,8 +501,8 @@ export class ForfaitScreen {
     if (d.openMl.enabled && this.openMlAvailable() && d.openMl.valid === null && d.openMl.sponsor.trim()) {
       await this.checkSponsor();
     }
-    // Portabilité saisie au bon format : contrôle PNM du numéro et du RIO (affiché avec les autres erreurs).
-    if (!this.isChange && d.number.mode === 'portabilite' && !Object.keys(this.numberErrors()).length) await this.checkPortability();
+    // Portabilité saisie mais pas encore contrôlée (contrôle en échec ou en cours) : contrôle PNM avant d'afficher les erreurs.
+    if (!this.isChange && this.portabilityReady() && this.portabilityKey() !== this.portabilityChecked) await this.checkPortability();
     if (!d.offerId) this.expanded.set(true);
     if (this.invalid()) return focusFirstError();
     if (!this.openMlAvailable()) d.openMl.enabled = false;

@@ -242,10 +242,14 @@ export interface DonorOperator {
   label: string;
 }
 
-/** Éligibilité d'un numéro et de son RIO à la portabilité entrante (API PNM), avec les raisons d'un refus. */
+/**
+ * Éligibilité d'un numéro et de son RIO à la portabilité entrante (API PNM), avec les raisons d'un refus et, si le
+ * numéro est portable, les dates de portage proposées (AAAA-MM-JJ).
+ */
 export interface PortabilityEligibility {
   eligible: boolean;
   reasons: { code: string; label: string }[];
+  portingDays: string[];
 }
 
 export const SIM_LOSS_FEE = 10;

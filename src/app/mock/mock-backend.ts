@@ -101,7 +101,6 @@ export class MockBackend {
     ['GET', /^\/catalog\/offers$/, () => ok(OFFERS)],
     ['GET', /^\/catalog\/countries$/, () => ok(COUNTRIES)],
     ['GET', /^\/catalog\/donor-operators$/, () => ok(DONOR_OPERATORS)],
-    ['GET', /^\/portability\/business-days$/, () => ok(portingDays(new Date()))],
     ['POST', /^\/portability\/eligibility-checks$/, (_, req) => ok(portability(this.body<{ msisdn: string; rio: string; operator: string }>(req)))],
     ['GET', /^\/eligibleOffers\/([^/]+)$/, (m) => ok(this.eligibleOffers(decodeURIComponent(m[1])))],
     ['GET', /^\/eligibleOptions\/([^/]+)$/, (m) => ok(this.eligibleOptions(decodeURIComponent(m[1])))],
@@ -388,12 +387,16 @@ export function portingDays(now: Date): string[] {
   return days;
 }
 
-/** Bouchon PNM : le RIO commence par le code de l'opérateur donneur ; certains numéros ne sont pas portables. */
+/**
+ * Bouchon PNM : le RIO commence par le code de l'opérateur donneur ; certains numéros ne sont pas portables. Les dates
+ * de portage ne sont renvoyées que pour un numéro portable.
+ */
 function portability(r: { msisdn: string; rio: string; operator: string }) {
   const rio = compact(r.rio ?? '');
   const reasons: { code: string; label: string }[] = [];
   if (rio.slice(0, 2) !== r.operator) reasons.push({ code: 'RIO_OPD', label: "Le RIO ne correspond pas à l'opérateur donneur." });
   if (rio[2] !== 'P') reasons.push({ code: 'RIO_TYPE_CLIENT', label: "Le RIO est celui d'une ligne entreprise." });
   if (NOT_PORTABLE.includes(digits(r.msisdn ?? ''))) reasons.push({ code: 'MSISDN_INCONNU', label: "Le numéro est inconnu chez l'opérateur donneur." });
-  return { eligible: reasons.length === 0, reasons };
+  const eligible = reasons.length === 0;
+  return { eligible, reasons, portingDays: eligible ? portingDays(new Date()) : [] };
 }

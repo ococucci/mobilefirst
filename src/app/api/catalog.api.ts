@@ -65,12 +65,10 @@ export class CatalogApi {
     return this.operatorsCache;
   }
 
-  /** Dates de portage possibles selon PNM (jours ouvrés, au format AAAA-MM-JJ). */
-  portingDays(): Promise<string[]> {
-    return firstValueFrom(this.http.get<string[]>(`${this.api}/portability/business-days`));
-  }
-
-  /** Éligibilité PNM d'un numéro et de son RIO à la portabilité entrante (revérifiée par le serveur à la commande). */
+  /**
+   * Éligibilité PNM d'un numéro et de son RIO à la portabilité entrante puis, s'il est portable, dates de portage
+   * proposées (revérifié par le serveur à la commande).
+   */
   checkPortability(msisdn: string, rio: string, operator: string, postalCode?: string): Promise<PortabilityEligibility> {
     return firstValueFrom(this.http.post<PortabilityEligibility>(`${this.api}/portability/eligibility-checks`, { msisdn, rio, operator, postalCode }));
   }
