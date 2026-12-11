@@ -35,6 +35,25 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     http.expectNone((r) => r.url.includes('/lines/'));
   });
 
+  it('modification d’options : options d’eligibleOptions, même pour une offre hors catalogue ; services techniques ignorés', async () => {
+    store.chooseFlow('options');
+    store.customer.set({ id: 'CL-1' } as never);
+    store.lines.set([{ msisdn: '0690400502', offerId: 'pro-50-ancien', offerLabel: 'Ancienne offre', monthlyPrice: 27.99, isCard: false,
+      simType: 'physique', options: ['tv-gratuite', 'multisim', 'service-voix'] }]);
+    store.draft.lineMsisdn = '0690400502';
+    const option = (id: string, price: number) => ({ id, bscsId: null, label: id, price, included: false, incompatibleOptions: [] });
+    const load = store.loadEligibleOptions();
+    http.expectOne('/api/v1/eligibleOptions/pro-50-ancien').flush([option('tv-gratuite', 0), option('multisim', 4), option('securite', 2)]);
+    await load;
+
+    // Aucun appel au catalogue : l'offre n'y est plus.
+    http.expectNone((r) => r.url.includes('/catalog/offers'));
+    expect(store.optionsOffer()?.options.map((o) => o.id)).toEqual(['tv-gratuite', 'multisim', 'securite']);
+    // Le client garde TV Everywhere et ses services techniques, retire Multi-SIM et ajoute Sécurité.
+    store.draft.options = ['tv-gratuite', 'service-voix', 'securite'];
+    expect(store.optionsChange()).toEqual({ added: ['securite'], removed: ['multisim'], delta: -2 });
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'o1' }]);

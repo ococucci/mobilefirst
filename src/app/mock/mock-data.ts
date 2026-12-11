@@ -101,6 +101,9 @@ export const CUSTOMERS: MockCustomer[] = [
     lines: [
       { msisdn: '0690400500', offerId: 'nb-200', offerLabel: 'Forfait 200 Go 5G', monthlyPrice: 34.99, isCard: false, simType: 'physique', options: ['international'] },
       { msisdn: '0690400501', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'esim', options: [] },
+      // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
+      { msisdn: '0690400502', offerId: 'pro-50-ancien', offerLabel: 'Forfait Pro 50 Go (ancienne offre)', monthlyPrice: 27.99, isCard: false, simType: 'physique',
+        options: ['tv-gratuite', 'multisim', 'service-voix', 'messagerie-vocale', 'engagement-initial'] },
     ],
   },
 ];
@@ -121,6 +124,7 @@ const LABELS: Record<string, string> = {
   montre: 'eSIM montre connectée',
   securite: 'Sécurité mobile',
   international: 'Appels internationaux',
+  'tv-gratuite': 'TV Everywhere',
 };
 /**
  * Options incompatibles. Chaque incompatibilité n'est déclarée que d'un côté, comme le catalogue peut le faire :
@@ -128,7 +132,7 @@ const LABELS: Record<string, string> = {
  */
 /** Identifiants BSCS des options et des offres, comme le bouchon du backend. */
 const OPTION_BSCS_IDS: Record<string, string> = {
-  europe: '301', 'europe-plus': '302', multisim: '303', montre: '304', securite: '305', international: '306',
+  europe: '301', 'europe-plus': '302', multisim: '303', montre: '304', securite: '305', international: '306', 'tv-gratuite': '307',
 };
 const OFFER_BSCS_IDS: Record<string, string> = {
   'bl-20': '1090', 'bl-60': '1092', 'bl-120': '1094', 'nb-10': '1098', 'nb-100': '1104', 'nb-200': '1112',
@@ -264,3 +268,11 @@ export const DONOR_OPERATORS: { id: string; label: string }[] = [
 ];
 /** Numéros inconnus chez l'opérateur donneur (bouchon PNM). */
 export const NOT_PORTABLE = ['0690000666'];
+
+/**
+ * Options renvoyées par eligibleOptions pour les anciennes offres, absentes du catalogue (comme le bouchon du backend).
+ * Les services techniques de la ligne n'y figurent pas.
+ */
+export const LEGACY_OPTIONS: Record<string, OfferOption[]> = {
+  'pro-50-ancien': [included('europe'), option('tv-gratuite', 0), option('multisim', 4), option('securite', 2)],
+};

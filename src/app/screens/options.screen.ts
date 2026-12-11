@@ -54,12 +54,12 @@ import { run } from '../ui/run';
 })
 export class OptionsScreen {
   protected readonly store = inject(OrderStore);
-  /** Catalogue des offres en cours de chargement : les options dépendent de l'offre actuelle de la ligne. */
+  /** Options proposées en cours de chargement (eligibleOptions, pour l'offre actuelle de la ligne). */
   protected readonly loadingOffers = signal(false);
 
   constructor() {
-    // Catalogue (offre actuelle de la ligne) et options proposées pour cette offre (eligibleOptions).
-    void run(this.loadingOffers, async () => void (await Promise.all([this.store.loadCatalog(), this.store.loadEligibleOptions()])));
+    // Options proposées pour l'offre actuelle de la ligne (eligibleOptions) : le catalogue n'est pas nécessaire.
+    void run(this.loadingOffers, async () => void (await this.store.loadEligibleOptions()));
   }
   protected readonly error = signal<string | null>(null);
   protected readonly fmt = formatMsisdn;

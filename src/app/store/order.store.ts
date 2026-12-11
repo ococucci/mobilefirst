@@ -4,7 +4,7 @@ import { CatalogApi } from '../api/catalog.api';
 import { CustomerApi } from '../api/customer.api';
 import { HardwareApi } from '../api/hardware.api';
 import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Score, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
-import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea } from '../domain/rules';
+import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions } from '../domain/rules';
 
 export type CustomerStatus = 'connu' | 'controle' | 'cree';
 
@@ -395,16 +395,15 @@ export class OrderStore {
     return this.offers().find((o) => o.id === id) ?? this.eligibleOffers().find((o) => o.id === id);
   }
 
-  /** Offre dont dépendent les options : l'offre choisie, ou l'offre actuelle de la ligne pour une modification d'options. */
-  optionsOffer(): Offer | undefined {
+  /**
+   * Options proposées : celles de l'offre choisie ou, pour une modification d'options, celles du service eligibleOptions
+   * telles quelles (l'offre de la ligne peut ne plus être au catalogue). Les autres options de la ligne (services
+   * techniques…) ne sont ni affichées ni retirées.
+   */
+  optionsOffer(): ProposedOptions | undefined {
     if (this.flow() !== 'options') return this.selectedOffer();
-    const line = this.selectedLine();
-    const offer = this.offer(line?.offerId);
     const eligible = this.eligibleOptions();
-    if (!offer || !eligible) return offer;
-    // Options proposées (eligibleOptions), plus les options incluses et celles déjà actives sur la ligne (à pouvoir retirer).
-    const ids = new Set(eligible.map((o) => o.id));
-    return { ...offer, options: offer.options.filter((o) => o.included || ids.has(o.id) || !!line?.options.includes(o.id)) };
+    return eligible ? { options: eligible } : undefined;
   }
 
   option(id: string): OfferOption | undefined {

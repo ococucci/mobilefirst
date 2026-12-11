@@ -165,8 +165,11 @@ export function openMlDiscount(offer: Offer): number {
   return offer.openMl.monthlyDiscount ?? 0;
 }
 
+/** Options proposées : celles d'une offre du catalogue, ou celles d'eligibleOptions pour une modification d'options. */
+export type ProposedOptions = Pick<Offer, 'options'>;
+
 /** Options actives avec l'offre : les options incluses, plus celles choisies parmi celles proposées. */
-export function selectedOptions(offer: Offer, optionIds: string[]): OfferOption[] {
+export function selectedOptions(offer: ProposedOptions, optionIds: string[]): OfferOption[] {
   return offer.options.filter((o) => o.included || optionIds.includes(o.id));
 }
 
@@ -179,7 +182,7 @@ export function areIncompatible(a: OfferOption, b: OfferOption): boolean {
  * Options non actives qui ne peuvent pas être choisies, associées au libellé de l'option active qui les bloque.
  * Une option incluse bloque toujours les options incompatibles avec elle.
  */
-export function blockedOptions(offer: Offer | undefined, optionIds: string[]): Map<string, string> {
+export function blockedOptions(offer: ProposedOptions | undefined, optionIds: string[]): Map<string, string> {
   const blocked = new Map<string, string>();
   if (!offer) return blocked;
   const active = selectedOptions(offer, optionIds);
@@ -279,7 +282,7 @@ export interface OptionsDiff {
 }
 
 /** Ajouts et retraits parmi les options payantes de l'offre : une option incluse n'est ni ajoutée ni retirée. */
-export function optionsDiff(current: string[], selected: string[], offer: Offer | undefined): OptionsDiff {
+export function optionsDiff(current: string[], selected: string[], offer: ProposedOptions | undefined): OptionsDiff {
   const paid = (ids: string[]) => (offer ? selectedOptions(offer, ids).filter((o) => !o.included).map((o) => o.id) : []);
   const before = paid(current);
   const after = paid(selected);

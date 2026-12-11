@@ -68,6 +68,13 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(refused.reasons.map((r) => r.code)).toEqual(['RIO_OPD', 'MSISDN_INCONNU']);
   });
 
+  it('eligibleOptions pour une ancienne offre hors catalogue, sans services techniques', async () => {
+    const options = await firstValueFrom(http.get<{ id: string; price: number }[]>(`${api}/eligibleOptions/pro-50-ancien`));
+    expect(options.map((o) => o.id)).toEqual(['europe', 'tv-gratuite', 'multisim', 'securite']);
+    const line = await firstValueFrom(http.get<{ options: string[] }>(`${api}/customers/CL-000201/lines/0690400502`));
+    expect(line.options).toContain('service-voix');
+  });
+
   it('pays pour la nationalité : id et libellé, triés par libellé', async () => {
     const countries = await firstValueFrom(http.get<{ id: string; label: string }[]>(`${api}/catalog/countries`));
     expect(countries.find((c) => c.id === 'FR')?.label).toBe('France');

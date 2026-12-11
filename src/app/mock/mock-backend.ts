@@ -28,6 +28,7 @@ import {
   DONOR_OPERATORS,
   MockCustomer,
   ICCID_STOCK,
+  LEGACY_OPTIONS,
   NOT_PORTABLE,
   OFFERS,
   PENDING_ORDER_LINES,
@@ -139,8 +140,9 @@ export class MockBackend {
   }
 
   /** Service eligibleOptions bouchonné : toutes les options de l'offre, sauf la montre (vendue seulement avec la montre). */
+  /** Service eligibleOptions bouchonné : options de l'offre (sauf la montre), ou celles d'une ancienne offre hors catalogue. */
   private eligibleOptions(offerId: string) {
-    return OFFERS.find((o) => o.id === offerId)?.options.filter((o) => o.id !== 'montre') ?? [];
+    return OFFERS.find((o) => o.id === offerId)?.options.filter((o) => o.id !== 'montre') ?? LEGACY_OPTIONS[offerId] ?? [];
   }
 
   /** api RHOC bouchonnée : un nouveau jeton à chaque recherche. */

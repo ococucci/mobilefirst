@@ -210,9 +210,10 @@ export class ConfirmationScreen {
     const offer: ProductRef | null = d.offerId ? { id: d.offerId, bscsId: offerRef?.bscsId ?? null, libelle: offerRef?.label ?? null } : null;
     const p = offerRef?.promo;
     const promo: ProductRef | null = offer && p ? { id: p.id, bscsId: p.bscsId ?? null, libelle: p.label } : null;
-    const options: ProductRef[] = d.options.map((id) => {
+    // Options proposées seulement : les autres options de la ligne (services techniques…) ne sont pas envoyées.
+    const options: ProductRef[] = d.options.flatMap((id) => {
       const o = s.option(id);
-      return { id, bscsId: o?.bscsId ?? null, libelle: o?.label ?? null };
+      return o ? [{ id, bscsId: o.bscsId ?? null, libelle: o.label }] : [];
     });
     const base: OrderRequest = {
       flow: this.flow,
