@@ -14,7 +14,7 @@ import { run } from '../ui/run';
   imports: [Page, CustomerBanner],
   template: `
     @let d = store.draft;
-    <app-page [title]="flowLabel()" [busy]="busy()" (primary)="next()" [hint]="hint()">
+    <app-page [title]="flowLabel()" [busy]="busy()" [disabled]="waitingForDetail()" (primary)="next()" [hint]="hint()">
       <app-customer-banner [badge]="flowLabel()" />
 
       <h2 class="section-title">{{ isSim ? 'Ligne concernée' : 'Lignes du client' }}</h2>
@@ -76,6 +76,11 @@ export class LigneScreen {
   private readonly customers = inject(CustomerApi);
 
   protected readonly isSim = this.store.flow() === 'sim';
+  /**
+   * Changement de forfait et modification d'options : les étapes suivantes s'appuient sur le détail de la ligne
+   * (offre actuelle, options). Le changement de SIM n'en a pas besoin (le type de SIM est dans la liste des lignes).
+   */
+  protected readonly needsDetail = !this.isSim;
   protected readonly reasons = SIM_REASONS;
   protected readonly busy = signal(false);
   protected readonly blocked = signal<string | null>(null);
@@ -87,6 +92,18 @@ export class LigneScreen {
 
   protected readonly fmt = formatMsisdn;
   protected readonly euro = formatEuro;
+
+  constructor() {
+    // Retour sur l'écran avec une ligne déjà choisie mais dont le détail n'est pas chargé : on le redemande.
+    const msisdn = this.store.draft.lineMsisdn;
+    if (this.needsDetail && msisdn && !this.store.lineDetails()[msisdn]) void this.loadDetail(msisdn);
+  }
+
+  /** « Continuer » est grisé tant que le détail de la ligne choisie n'est pas chargé (chargement en cours ou en échec). */
+  protected waitingForDetail(): boolean {
+    const msisdn = this.store.draft.lineMsisdn;
+    return this.needsDetail && !!msisdn && !this.store.lineDetails()[msisdn];
+  }
 
   /** Rappel près du bouton, tant qu'il reste des choix en erreur. */
   protected hint(): string | null {
@@ -105,11 +122,12 @@ export class LigneScreen {
     return this.store.pendingLines().includes(line.msisdn);
   }
 
-  /** Choix d'une ligne : son détail (offre, options, SIM...) est demandé au backend. */
+  /** Choix d'une ligne : son détail (offre, options...) est demandé au backend, sauf pour un changement de SIM. */
   protected select(line: Line): void {
     this.store.draft.lineMsisdn = line.msisdn;
     this.blocked.set(null);
-    void this.loadDetail(line.msisdn);
+    this.detailError.set(null);
+    if (this.needsDetail) void this.loadDetail(line.msisdn);
   }
 
   /** Charge le détail de la ligne ; renvoie false (avec un message) si l'appel échoue. */
@@ -135,8 +153,8 @@ export class LigneScreen {
     const customer = this.store.customer();
     this.submitted.set(true);
     if (!this.store.selectedLine() || !customer || this.reasonError()) return focusFirstError();
-    // Les étapes suivantes s'appuient sur le détail de la ligne (offre actuelle, options, type de SIM).
-    if (!(await this.loadDetail(d.lineMsisdn!))) return;
+    // Changement de forfait ou d'options : les étapes suivantes s'appuient sur le détail de la ligne.
+    if (this.needsDetail && !(await this.loadDetail(d.lineMsisdn!))) return;
     const line = this.store.selectedLine()!;
 
     // Retour sur cette étape sans changer de ligne ni de raison : on garde les saisies suivantes.
