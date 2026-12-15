@@ -152,27 +152,29 @@ const openMl = (monthlyDiscount: number) => ({
   monthlyDiscount,
 });
 const promo10 = { id: 'promo-10e-6m', bscsId: '2201', label: '−10 € / 6 mois', monthlyDiscount: 10, durationMonths: 6 };
+const promo5 = { id: 'promo-5e-12m', bscsId: '2205', label: '−5 € / 12 mois', monthlyDiscount: 5, durationMonths: 12 };
+const promo20 = { id: 'promo-20e-3m', bscsId: '2210', label: '−20 € / 3 mois', monthlyDiscount: 20, durationMonths: 3 };
 
 /** Offres avec leurs options, leur remise (une seule, appliquée automatiquement) et l'éligibilité Open ML ; bscsId ajouté ensuite. */
 const OFFER_DEFS: Omit<Offer, 'bscsId'>[] = [
   { id: 'bl-20', family: 'bloque', level: 'nonsub', label: 'Forfait bloqué 20 Go', detail: 'Appels 2 h, SMS illimités', price: 15.99, openMl: openMl(5),
-    options: [option('europe', 5), option('multisim', 3), option('securite', 2)], promo: null },
+    options: [option('europe', 5), option('multisim', 3), option('securite', 2)], promos: [] },
   { id: 'bl-60', family: 'bloque', level: 'silver', label: 'Forfait bloqué 60 Go', detail: 'Appels et SMS illimités', price: 22.99, openMl: openMl(10),
-    options: [option('europe', 5), option('europe-plus', 9), option('multisim', 3), option('montre', 5), option('securite', 2)], promo: promo10 },
+    options: [option('europe', 5), option('europe-plus', 9), option('multisim', 3), option('montre', 5), option('securite', 2)], promos: [promo10, promo5] },
   { id: 'bl-120', family: 'bloque', level: 'gold', label: 'Forfait bloqué 120 Go', detail: 'Appels et SMS illimités, 5G', price: 29.99, openMl: openMl(10),
-    options: [included('europe'), option('europe-plus', 7), option('multisim', 3), option('montre', 5), option('international', 10)], promo: promo10 },
+    options: [included('europe'), option('europe-plus', 7), option('multisim', 3), option('montre', 5), option('international', 10)], promos: [promo10] },
   { id: 'nb-10', family: 'non-bloque', level: 'nonsub', label: 'Forfait 10 Go', detail: 'Appels et SMS illimités', price: 9.99, openMl: openMl(5),
-    options: [option('europe', 5), option('securite', 2)], promo: null },
+    options: [option('europe', 5), option('securite', 2)], promos: [] },
   { id: 'nb-100', family: 'non-bloque', level: 'elite', label: 'Forfait 100 Go', detail: 'Appels et SMS illimités, 5G', price: 24.99, openMl: openMl(10),
-    options: [option('europe', 5), option('europe-plus', 9), option('multisim', 3), option('montre', 5), option('securite', 2), option('international', 10)], promo: promo10 },
+    options: [option('europe', 5), option('europe-plus', 9), option('multisim', 3), option('montre', 5), option('securite', 2), option('international', 10)], promos: [promo10, promo20, promo5] },
   { id: 'nb-200', family: 'non-bloque', level: 'platine', label: 'Forfait 200 Go 5G', detail: 'Appels illimités, 35 Go en Europe', price: 34.99, openMl: openMl(10),
-    options: [included('europe'), option('multisim', 3), option('securite', 2), option('international', 8)], promo: null },
+    options: [included('europe'), option('multisim', 3), option('securite', 2), option('international', 8)], promos: [] },
   { id: 'ie-4g', family: 'internet', level: 'nonsub', label: 'Internet Everywhere 4G', detail: '100 Go, routeur nomade', price: 19.99, openMl: openMl(5),
-    options: [option('securite', 2)], promo: null },
+    options: [option('securite', 2)], promos: [] },
   { id: 'home-5g', family: 'internet', level: 'silver', label: '4G/5G Home', detail: 'Internet illimité à domicile', price: 34.99, openMl: openMl(10),
-    options: [], promo: { id: 'promo-5e-12m', bscsId: '2205', label: '−5 € / 12 mois', monthlyDiscount: 5, durationMonths: 12 } },
+    options: [], promos: [promo5] },
   { id: 'pp-classique', family: 'prepaye', level: 'card', label: 'Carte Prépayée', detail: 'Sans engagement, rechargeable', price: 10, openMl: { eligible: false },
-    options: [], promo: null },
+    options: [], promos: [] },
 ];
 /** Offres du catalogue. */
 export const OFFERS: Offer[] = OFFER_DEFS.map((o) => ({ ...o, bscsId: OFFER_BSCS_IDS[o.id] }));

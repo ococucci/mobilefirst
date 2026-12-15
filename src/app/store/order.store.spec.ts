@@ -54,6 +54,22 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     expect(store.optionsChange()).toEqual({ added: ['securite'], removed: ['multisim'], delta: -2 });
   });
 
+  it('remise : la première de l’offre par défaut, sinon celle choisie ; aucune si l’offre n’en a pas', () => {
+    const promo = (id: string, monthlyDiscount: number) => ({ id, bscsId: null, label: id, monthlyDiscount, durationMonths: 6 });
+    store.offers.set([
+      { id: 'o1', price: 20, options: [], promos: [promo('p10', 10), promo('p5', 5)], openMl: { eligible: false } },
+      { id: 'o2', price: 20, options: [], promos: [], openMl: { eligible: false } },
+    ] as never);
+    store.draft.offerId = 'o1';
+    expect(store.selectedPromo()?.id).toBe('p10');
+    expect(store.breakdown()?.promo?.total).toBe(10);
+    store.draft.promoId = 'p5';
+    expect(store.selectedPromo()?.id).toBe('p5');
+    expect(store.breakdown()?.promo?.total).toBe(15);
+    store.draft.offerId = 'o2';
+    expect(store.selectedPromo()).toBeNull();
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'o1' }]);

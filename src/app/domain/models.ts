@@ -142,8 +142,11 @@ export interface Offer {
   openMl: OpenMl;
   /** Options proposées avec cette offre, à un prix propre à l'offre. */
   options: OfferOption[];
-  /** Remise appliquée automatiquement (api-promo advice) : une seule par offre, les remises ne se cumulent pas. */
-  promo: Promo | null;
+  /**
+   * Remises api-promo advice proposées avec l'offre, dans l'ordre du service. Une seule est appliquée (elles ne se
+   * cumulent pas) : celle choisie par le conseiller, la première par défaut.
+   */
+  promos: Promo[];
 }
 
 export interface OfferOption {

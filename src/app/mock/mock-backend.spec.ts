@@ -19,11 +19,12 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(await firstValueFrom(http.get(`${api}/customers`, { params: { msisdn: '0690000001' } }))).toBeNull();
   });
 
-  it('offres avec options, option incluse et remise unique', async () => {
-    const offers = await firstValueFrom(http.get<{ id: string; promo: unknown; options: { id: string; included: boolean }[] }[]>(`${api}/catalog/offers`));
+  it('offres avec options, option incluse et remises (la première par défaut)', async () => {
+    const offers = await firstValueFrom(http.get<{ id: string; promos: { id: string }[]; options: { id: string; included: boolean }[] }[]>(`${api}/catalog/offers`));
     const bl120 = offers.find((o) => o.id === 'bl-120')!;
     expect(bl120.options.find((o) => o.id === 'europe')?.included).toBe(true);
-    expect(offers.find((o) => o.id === 'bl-20')?.promo).toBeNull();
+    expect(offers.find((o) => o.id === 'bl-20')?.promos).toEqual([]);
+    expect(offers.find((o) => o.id === 'bl-60')?.promos.map((p) => p.id)).toEqual(['promo-10e-6m', 'promo-5e-12m']);
   });
 
   it('terminal au tarif du niveau de l’offre', async () => {

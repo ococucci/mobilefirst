@@ -38,7 +38,7 @@ const offer = (over: Partial<Offer> = {}): Offer => ({
   id: 'o', bscsId: '1', family: 'bloque', level: 'silver', label: 'Offre', detail: '', price: 20,
   openMl: { eligible: true, monthlyDiscount: 10 },
   options: [opt('a', 5), opt('b', 3), opt('inc', 0, { label: 'Incluse', included: true })],
-  promo: null,
+  promos: [],
   ...over,
 });
 
@@ -119,16 +119,17 @@ describe('remise Open ML', () => {
 });
 
 describe('mensualité', () => {
-  it('additionne les options payantes, déduit Open ML et applique la remise de l’offre', () => {
+  it('additionne les options payantes, déduit Open ML et applique la remise choisie', () => {
     const promo = { id: 'p', bscsId: '2', label: '−10 € / 6 mois', monthlyDiscount: 10, durationMonths: 6 };
-    const b = monthly(offer({ price: 22.99, promo }), ['a', 'inc'], true);
+    const b = monthly(offer({ price: 22.99, promos: [promo] }), ['a', 'inc'], true, promo);
     expect(b.total).toBe(17.99);
     expect(b.promo).toEqual({ amount: 10, months: 6, total: 7.99 });
     expect(monthly(offer({ price: 22.99 }), ['a'], true).promo).toBeUndefined();
+    expect(monthly(offer({ price: 22.99, promos: [promo] }), ['a'], true, null).promo).toBeUndefined();
   });
   it('la remise ne fait jamais passer la mensualité sous zéro', () => {
     const promo = { id: 'p', bscsId: '2', label: '', monthlyDiscount: 10, durationMonths: 12 };
-    expect(monthly(offer({ price: 8, promo }), [], false).promo).toEqual({ amount: 10, months: 12, total: 0 });
+    expect(monthly(offer({ price: 8, promos: [promo] }), [], false, promo).promo).toEqual({ amount: 10, months: 12, total: 0 });
   });
   it('option incluse toujours active et gratuite, option non proposée ignorée', () => {
     expect(selectedOptions(offer(), ['a', 'x']).map((o) => o.id)).toEqual(['a', 'inc']);

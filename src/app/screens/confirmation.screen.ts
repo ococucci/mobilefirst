@@ -98,7 +98,7 @@ export class ConfirmationScreen {
       const extras = hasOneOffPrice(offer)
         ? [`Tarif unique ${formatEuro(offer?.price ?? 0)}, à régler en caisse`, b?.total ? `options ${formatEuro(b.total)}/mois` : '']
         : [
-            offer?.promo ? `Remise ${offer.promo.label}` : '',
+            s.selectedPromo() ? `Remise ${s.selectedPromo()!.label}` : '',
             b?.openMl ? `Remise Open ML −${formatEuro(b.openMl)}` : '',
             b ? `${formatEuro(b.total)}/mois` : '',
           ];
@@ -208,7 +208,8 @@ export class ConfirmationScreen {
     // Offre, remise et options en références (id, identifiant BSCS, libellé) ; le serveur les recale sur le catalogue.
     const offerRef = s.offer(d.offerId);
     const offer: ProductRef | null = d.offerId ? { id: d.offerId, bscsId: offerRef?.bscsId ?? null, libelle: offerRef?.label ?? null } : null;
-    const p = offerRef?.promo;
+    // Remise choisie (la première de l'offre par défaut) ; le serveur la vérifie et la complète depuis le catalogue.
+    const p = s.selectedPromo();
     const promo: ProductRef | null = offer && p ? { id: p.id, bscsId: p.bscsId ?? null, libelle: p.label } : null;
     // Options proposées seulement : les autres options de la ligne (services techniques…) ne sont pas envoyées.
     const options: ProductRef[] = d.options.flatMap((id) => {

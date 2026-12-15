@@ -263,6 +263,8 @@ export class MockBackend {
     if (!requiresContract(request.flow)) throw refused("Aucun contrat n'est généré pour une modification d'options.");
     const customer = this.customer(request.customerId);
     const offer = OFFERS.find((o) => o.id === request.offer?.id);
+    // Remise choisie, ou la première de l'offre par défaut.
+    const promo = offer?.promos.find((p) => p.id === request.promo?.id) ?? offer?.promos[0];
     const terminal = this.terminals.find((t) => t.id === request.terminal?.id);
     const color = terminal?.colors.find((c) => c.id === request.terminal?.colorId);
     const lines = [
@@ -270,7 +272,7 @@ export class MockBackend {
       `Client : ${customer.id} - ${customer.identity.civilite} ${customer.identity.prenom} ${customer.identity.nom}`,
       `Ligne : ${this.msisdn(request)}`,
       ...(offer ? [`Offre : ${offer.label} - ${offer.price.toFixed(2)} EUR${hasOneOffPrice(offer) ? ' (tarif unique, à régler en caisse)' : '/mois'}`] : []),
-      ...(offer?.promo ? [`Remise : ${offer.promo.label}`] : []),
+      ...(promo ? [`Remise : ${promo.label}`] : []),
       ...(terminal && offer
         ? [`Terminal : ${terminal.brand} ${terminal.model} ${color?.label ?? ''} - ${terminalPrice(terminal, offer).toFixed(2)} EUR (tarif ${offer.level}) - IMEI ${request.terminal?.imei}`]
         : []),

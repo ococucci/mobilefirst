@@ -3,7 +3,7 @@ import { ApiErrors } from '../api/api-base';
 import { CatalogApi } from '../api/catalog.api';
 import { CustomerApi } from '../api/customer.api';
 import { HardwareApi } from '../api/hardware.api';
-import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Score, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
+import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Promo, Score, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
 import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions } from '../domain/rules';
 
 export type CustomerStatus = 'connu' | 'controle' | 'cree';
@@ -61,6 +61,8 @@ export interface Draft {
   };
   family: FamilyId;
   offerId: string | null;
+  /** Remise choisie parmi celles de l'offre (null : la première). */
+  promoId: string | null;
   options: string[];
   openMl: OpenMlDraft;
   hardware: {
@@ -91,6 +93,7 @@ const emptyDraft = (): Draft => ({
   number: { mode: 'nouveau', msisdn: '', rio: '', portedMsisdn: '', operator: '', operatorLabel: '', portingDate: '' },
   family: 'bloque',
   offerId: null,
+  promoId: null,
   options: [],
   openMl: emptyOpenMl(),
   hardware: {
@@ -441,10 +444,16 @@ export class OrderStore {
     return offer && t ? terminalPrice(t.terminal, offer) : 0;
   }
 
+  /** Remise choisie parmi celles de l'offre ; la première par défaut, aucune si l'offre n'en a pas. */
+  selectedPromo(): Promo | null {
+    const promos = this.selectedOffer()?.promos ?? [];
+    return promos.find((p) => p.id === this.draft.promoId) ?? promos[0] ?? null;
+  }
+
   breakdown(): MonthlyBreakdown | null {
     const offer = this.selectedOffer();
     if (!offer) return null;
-    return monthly(offer, this.draft.options, this.draft.openMl.enabled && !!this.draft.openMl.valid);
+    return monthly(offer, this.draft.options, this.draft.openMl.enabled && !!this.draft.openMl.valid, this.selectedPromo());
   }
 
   optionsChange(): OptionsDiff {

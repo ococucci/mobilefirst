@@ -143,7 +143,7 @@ import { run } from '../ui/run';
                   <span class="sub" style="display: block">{{ o.detail }}</span>
                   <span class="badge level" [attr.data-level]="o.level">{{ levelLabel(o.level) }}</span>
                   @if (current) { <span class="badge gray">Offre actuelle</span> }
-                  @else if (o.promo) { <span class="badge orange">{{ o.promo.label }}</span> }
+                  @else { @for (p of o.promos; track p.id) { <span class="badge orange">{{ p.label }}</span> } }
                   @if (!current && openMlBadge(o); as label) { <span class="badge openml" title="Remise Open ML (avec un N° sponsor)">{{ label }}</span> }
                 </span>
                 @if (o.family === 'prepaye') {
@@ -157,6 +157,25 @@ import { run } from '../ui/run';
         }
         @if (offerError()) { <span class="msg ko group-error" id="offer-error">{{ offerError() }}</span> }
       </div>
+
+      @if (store.selectedOffer()?.promos?.length) {
+        <div class="card promos">
+          <h2>Remise</h2>
+          <div class="choices" role="radiogroup" aria-label="Remise">
+            @for (p of store.selectedOffer()!.promos; track p.id) {
+              <button type="button" class="choice" role="radio" [attr.aria-checked]="store.selectedPromo()?.id === p.id"
+                [class.on]="store.selectedPromo()?.id === p.id" (click)="d.promoId = p.id">
+                <span class="radio"></span>
+                <span class="body">
+                  <span class="title" style="display: block">{{ p.label }}</span>
+                  <span class="sub" style="display: block">−{{ euro(p.monthlyDiscount) }}/mois pendant {{ p.durationMonths }} mois</span>
+                </span>
+              </button>
+            }
+          </div>
+          <span class="small muted">Une seule remise est appliquée : les remises ne se cumulent pas.</span>
+        </div>
+      }
 
       <div class="card openml">
         <h2>Remise croisée</h2>
@@ -447,6 +466,8 @@ export class ForfaitScreen {
   protected selectOffer(offer: Offer): void {
     const d = this.store.draft;
     d.offerId = offer.id;
+    // Nouvelle offre : la première de ses remises est sélectionnée par défaut.
+    d.promoId = offer.promos[0]?.id ?? null;
     // On garde les options choisies que la nouvelle offre propose, sauf les options incluses (toujours actives)
     // et celles devenues incompatibles avec une option incluse de la nouvelle offre.
     d.options = compatibleOptions(offer, d.options);

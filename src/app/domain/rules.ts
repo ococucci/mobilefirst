@@ -17,6 +17,7 @@ import {
   SIM_LOSS_FEE,
   SIM_REASONS,
   Terminal,
+  Promo,
 } from './models';
 
 export const digits = (value: string): string => value.replace(/\D/g, '');
@@ -251,11 +252,12 @@ export interface MonthlyBreakdown {
   openMl: number;
   /** Mensualité hors remise temporaire. */
   total: number;
-  /** Mensualité pendant la remise de l'offre (appliquée automatiquement) ; absent si l'offre n'a pas de remise. */
+  /** Mensualité pendant la remise choisie ; absent sans remise. */
   promo?: { amount: number; months: number; total: number };
 }
 
-export function monthly(offer: Offer, optionIds: string[], openMlApplied: boolean): MonthlyBreakdown {
+/** Mensualité de l'offre avec ses options, Open ML et, pendant sa durée, la remise choisie (promo). */
+export function monthly(offer: Offer, optionIds: string[], openMlApplied: boolean, promo?: Promo | null): MonthlyBreakdown {
   // Le prix d'une Carte Prépayée est un tarif unique : il n'entre pas dans la mensualité.
   const base = hasOneOffPrice(offer) ? 0 : offer.price;
   const paid = selectedOptions(offer, optionIds).filter((o) => !o.included);
@@ -263,8 +265,8 @@ export function monthly(offer: Offer, optionIds: string[], openMlApplied: boolea
   const openMl = openMlApplied ? openMlDiscount(offer) : 0;
   const total = Math.max(0, round(base + opts - openMl));
   const result: MonthlyBreakdown = { base, options: opts, openMl, total };
-  if (offer.promo) {
-    const { monthlyDiscount, durationMonths } = offer.promo;
+  if (promo) {
+    const { monthlyDiscount, durationMonths } = promo;
     result.promo = { amount: monthlyDiscount, months: durationMonths, total: Math.max(0, round(total - monthlyDiscount)) };
   }
   return result;

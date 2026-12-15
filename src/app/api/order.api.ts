@@ -15,7 +15,7 @@ export interface OrderRequest {
     | { mode: 'nouveau'; msisdn: string }
     | { mode: 'portabilite'; rio: string; portedMsisdn: string; operator: string; portingDate: string };
   offer?: ProductRef | null;
-  /** Remise api-promo advice de l'offre (pas Open ML) ; le serveur la fixe d'après le catalogue. */
+  /** Remise api-promo advice choisie parmi celles de l'offre (pas Open ML) ; la première par défaut. */
   promo?: ProductRef | null;
   /** Liste complète souhaitée (pour une modification d'options, le serveur calcule ajouts et retraits). */
   options?: ProductRef[];
