@@ -35,6 +35,15 @@ export function isValidMsisdn(value: string): boolean {
   return /^0[67]\d{8}$/.test(digits(value)) && digits(value).length === value.replace(/[\s.]/g, '').length;
 }
 
+/**
+ * Mobile de contact : format national (0690 12 34 56) ou international (590690123456, +590 690 12 34 56,
+ * 0033 6 12 34 56 78), pour un mobile 06 ou 07.
+ */
+export function isValidContactMobile(value: string): boolean {
+  const v = value.trim().replace(/^00/, '+');
+  return /^\+?[\d\s.]+$/.test(v) && /^0[67]\d{8}$/.test(nationalNumber(v));
+}
+
 /** Code RIO : 2 chiffres opérateur, P ou E, 6 caractères client, 3 caractères de clé. */
 export function isValidRio(value: string): boolean {
   return /^\d{2}[PE][A-Z0-9]{6}[A-Z0-9+]{3}$/.test(compact(value));

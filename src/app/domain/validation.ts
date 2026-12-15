@@ -3,13 +3,14 @@
  * un objet { champ: message } ne contenant que les champs en erreur.
  */
 import { Identity } from './models';
-import { compact, isValidEmail, isValidIban, isValidImei, isValidMsisdn, isValidRio } from './rules';
+import { compact, isValidContactMobile, isValidEmail, isValidIban, isValidImei, isValidMsisdn, isValidRio } from './rules';
 
 export type Errors<K extends string = string> = Partial<Record<K, string>>;
 
 export const hasErrors = (errors: Errors): boolean => Object.keys(errors).length > 0;
 
 export const MSISDN_MESSAGE = 'Numéro invalide : 10 chiffres commençant par 06 ou 07.';
+export const CONTACT_MOBILE_MESSAGE = 'Numéro invalide : 06 ou 07 sur 10 chiffres, ou au format international (ex. 590690123456).';
 
 /** Ancienne CNI : 12 caractères ; nouvelle CNI et passeport : 9 caractères. */
 export function isValidPieceNumber(value: string): boolean {
@@ -26,7 +27,7 @@ export function identityErrors(i: Identity, full: boolean, today = new Date().to
   else if (!isValidPieceNumber(i.pieceNumero)) e.pieceNumero = 'N° invalide : 9 ou 12 lettres et chiffres.';
   if (full) {
     if (!i.mobileContact.trim()) e.mobileContact = 'Le mobile de contact est obligatoire.';
-    else if (!isValidMsisdn(i.mobileContact)) e.mobileContact = MSISDN_MESSAGE;
+    else if (!isValidContactMobile(i.mobileContact)) e.mobileContact = CONTACT_MOBILE_MESSAGE;
     if (!i.email.trim()) e.email = "L'email est obligatoire.";
     else if (!isValidEmail(i.email)) e.email = 'Email invalide (exemple : nom@domaine.fr).';
   }

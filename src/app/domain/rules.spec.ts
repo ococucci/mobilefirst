@@ -16,6 +16,7 @@ import {
   isValidIccid,
   isValidImei,
   isValidMsisdn,
+  isValidContactMobile,
   isValidRio,
   monthly,
   oneOffPrice,
@@ -216,6 +217,14 @@ describe('contrôles de saisie', () => {
     expect(isValidMsisdn('06 90 12 34 56')).toBe(true);
     expect(isValidMsisdn('0590123456')).toBe(false);
     expect(isValidMsisdn('06901234AB')).toBe(false);
+  });
+  it('mobile de contact : national ou international', () => {
+    for (const ok of ['0690585163', '06 90 58 51 63', '590690585163', '+590 690 58 51 63', '00590690585163', '596696123456', '33612345678', '+33 7 12 34 56 78']) {
+      expect(isValidContactMobile(ok)).toBe(true);
+    }
+    for (const ko of ['590590585163', '0590123456', '5906905851', '59069058516A', '44612345678', '+590-690585163x']) {
+      expect(isValidContactMobile(ko)).toBe(false);
+    }
   });
   it('RIO', () => {
     expect(isValidRio('01P123456ABC')).toBe(true);
