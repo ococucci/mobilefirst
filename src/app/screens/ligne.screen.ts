@@ -195,7 +195,8 @@ export class LigneScreen {
         this.store.go('options');
         break;
       case 'sim':
-        d.hardware.simType = d.simReason === 'esim' ? 'esim' : line.simType;
+        // SIM physique par défaut, comme pour une acquisition ; eSIM d'office pour un passage à l'eSIM.
+        d.hardware.simType = d.simReason === 'esim' ? 'esim' : 'physique';
         d.preparedFor = key;
         this.store.go('sim');
         break;
