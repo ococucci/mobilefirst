@@ -16,6 +16,7 @@ import {
   isValidIccid,
   isValidImei,
   isValidMsisdn,
+  changeService,
   isValidContactMobile,
   isValidRio,
   monthly,
@@ -115,6 +116,18 @@ describe('remise Open ML', () => {
     expect(isOpenMlAvailable(offer({ family: 'prepaye', openMl: { eligible: false } }))).toBe(false);
     expect(isOpenMlAvailable(offer(), { isCard: true } as Line)).toBe(false);
     expect(isOpenMlAvailable(offer(), { isCard: false } as Line)).toBe(true);
+  });
+});
+
+describe('ChangeServiceDto', () => {
+  it('ajouts et retraits avec identifiant BSCS et libellé ; modify vide', () => {
+    const proposed = { options: [opt('a', 5, { bscsId: '301', label: 'A' }), opt('b', 3, { bscsId: '303', label: 'B' })] };
+    expect(changeService({ added: ['a'], removed: ['b'], delta: 2 }, proposed)).toEqual({
+      add: [{ id: 'a', bscsId: '301', libelle: 'A' }],
+      remove: [{ id: 'b', bscsId: '303', libelle: 'B' }],
+      modify: [],
+    });
+    expect(changeService({ added: [], removed: [], delta: 0 }, proposed)).toEqual({ add: [], remove: [], modify: [] });
   });
 });
 

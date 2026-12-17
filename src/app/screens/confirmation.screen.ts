@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { OrderApi, OrderRequest } from '../api/order.api';
 import { formatDate, formatEuro, formatMsisdn, formatVoie, maskIban } from '../domain/format';
 import { FLOW_LABELS, ProductRef, Screen, SIM_REASONS } from '../domain/models';
-import { hasOneOffPrice, levelLabel, requiresContract } from '../domain/rules';
+import { changeService, hasOneOffPrice, levelLabel, requiresContract } from '../domain/rules';
 import { OrderStore } from '../store/order.store';
 import { Page } from '../ui/page';
 import { run } from '../ui/run';
@@ -251,7 +251,8 @@ export class ConfirmationScreen {
       case 'forfait':
         return { ...base, lineMsisdn: d.lineMsisdn, offer, promo, options, openMlSponsor, openMlConditionsAccepted };
       case 'options':
-        return { ...base, lineMsisdn: d.lineMsisdn, options };
+        // Ajouts et retraits, tels qu'affichés au conseiller (le serveur les recalcule).
+        return { ...base, lineMsisdn: d.lineMsisdn, options, changeService: changeService(s.optionsChange(), s.optionsOffer()) };
       case 'sim':
         return { ...base, lineMsisdn: d.lineMsisdn, simReason: d.simReason, sim: { type: d.hardware.simType, iccid } };
     }

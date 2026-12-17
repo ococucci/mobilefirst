@@ -18,6 +18,8 @@ import {
   SIM_REASONS,
   Terminal,
   Promo,
+  ChangeServiceDto,
+  ChangeServiceOption,
 } from './models';
 
 export const digits = (value: string): string => value.replace(/\D/g, '');
@@ -302,6 +304,15 @@ export function optionsDiff(current: string[], selected: string[], offer: Propos
   const price = (id: string) => offer?.options.find((o) => o.id === id)?.price ?? 0;
   const delta = round(added.reduce((s, id) => s + price(id), 0) - removed.reduce((s, id) => s + price(id), 0));
   return { added, removed, delta };
+}
+
+/** ChangeServiceDto d'un différentiel d'options : ajouts et retraits avec identifiant BSCS et libellé ; modify vide. */
+export function changeService(diff: OptionsDiff, offer: ProposedOptions | undefined): ChangeServiceDto {
+  const ref = (id: string): ChangeServiceOption => {
+    const o = offer?.options.find((x) => x.id === id);
+    return { id, bscsId: o?.bscsId ?? null, libelle: o?.label ?? null };
+  };
+  return { add: diff.added.map(ref), remove: diff.removed.map(ref), modify: [] };
 }
 
 export interface StepDef {

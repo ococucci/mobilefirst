@@ -30,6 +30,16 @@ export interface ProductRef {
   libelle: string | null;
 }
 
+/** Option d'une modification d'options : identifiant catalogue, identifiant BSCS et libellé. */
+export type ChangeServiceOption = ProductRef;
+
+/** Modification d'options : options ajoutées, retirées et modifiées (aucun cas de modification aujourd'hui). */
+export interface ChangeServiceDto {
+  add: ChangeServiceOption[];
+  remove: ChangeServiceOption[];
+  modify: ChangeServiceOption[];
+}
+
 export interface Sponsor {
   /** N° de mobile ou ND du sponsor, au format national. */
   msisdn: string;
