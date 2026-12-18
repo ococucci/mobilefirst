@@ -118,6 +118,10 @@ export interface Line {
   isCard: boolean;
   simType: SimType;
   options: string[];
+  /** Identifiant BSCS du contrat de la ligne (CO_ID). */
+  contractId?: string | null;
+  /** Numéro (ICCID) de la carte SIM actuelle. */
+  iccid?: string | null;
 }
 
 export interface Customer {

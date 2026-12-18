@@ -32,10 +32,10 @@ export const CUSTOMERS: MockCustomer[] = [
     },
     score: 'vert',
     lines: [
-      { msisdn: '0690123456', offerId: 'bl-60', offerLabel: 'Forfait bloqué 60 Go', monthlyPrice: 22.99, isCard: false, simType: 'physique', options: ['europe', 'multisim'] },
-      { msisdn: '0690550123', offerId: 'nb-100', offerLabel: 'Forfait 100 Go', monthlyPrice: 24.99, isCard: false, simType: 'esim', options: [] },
-      { msisdn: '0690550124', offerId: 'pp-classique', offerLabel: 'Card prépayée', monthlyPrice: null, isCard: true, simType: 'physique', options: [] },
-      { msisdn: '0690550125', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'physique', options: [] },
+      { msisdn: '0690123456', offerId: 'bl-60', offerLabel: 'Forfait bloqué 60 Go', monthlyPrice: 22.99, isCard: false, simType: 'physique', options: ['europe', 'multisim'], contractId: '2199201', iccid: '8933010000000000100' },
+      { msisdn: '0690550123', offerId: 'nb-100', offerLabel: 'Forfait 100 Go', monthlyPrice: 24.99, isCard: false, simType: 'esim', options: [], contractId: '2199202', iccid: '8933010000000000118' },
+      { msisdn: '0690550124', offerId: 'pp-classique', offerLabel: 'Card prépayée', monthlyPrice: null, isCard: true, simType: 'physique', options: [], contractId: '2199203', iccid: '8933010000000000126' },
+      { msisdn: '0690550125', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'physique', options: [], contractId: '2199204', iccid: '8933010000000000134' },
     ],
   },
   {
@@ -56,7 +56,7 @@ export const CUSTOMERS: MockCustomer[] = [
     address: { numeroVoie: '4', nomVoie: 'avenue des Caraïbes', codePostal: '97200', commune: 'Fort-de-France', territoire: 'MARTINIQUE', complement: '' },
     score: 'orange',
     lines: [
-      { msisdn: '0696778899', offerId: 'pp-classique', offerLabel: 'Card prépayée', monthlyPrice: null, isCard: true, simType: 'physique', options: [] },
+      { msisdn: '0696778899', offerId: 'pp-classique', offerLabel: 'Card prépayée', monthlyPrice: null, isCard: true, simType: 'physique', options: [], contractId: '2199205', iccid: '8933010000000000142' },
     ],
   },
   {
@@ -77,7 +77,7 @@ export const CUSTOMERS: MockCustomer[] = [
     address: { numeroVoie: '8', nomVoie: 'rue Lallouette', codePostal: '97300', commune: 'Cayenne', territoire: 'GUYANE FRANCAISE', complement: '' },
     score: 'rouge',
     lines: [
-      { msisdn: '0694999000', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'physique', options: [] },
+      { msisdn: '0694999000', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'physique', options: [], contractId: '2199206', iccid: '8933010000000000159' },
     ],
   },
   {
@@ -99,11 +99,11 @@ export const CUSTOMERS: MockCustomer[] = [
     address: { numeroVoie: '25', nomVoie: 'boulevard Légitimus', codePostal: '97110', commune: 'Pointe-à-Pitre', territoire: 'GUADELOUPE', complement: '' },
     score: 'vert',
     lines: [
-      { msisdn: '0690400500', offerId: 'nb-200', offerLabel: 'Forfait 200 Go 5G', monthlyPrice: 34.99, isCard: false, simType: 'physique', options: ['international'] },
-      { msisdn: '0690400501', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'esim', options: [] },
+      { msisdn: '0690400500', offerId: 'nb-200', offerLabel: 'Forfait 200 Go 5G', monthlyPrice: 34.99, isCard: false, simType: 'physique', options: ['international'], contractId: '2199207', iccid: '8933010000000000167' },
+      { msisdn: '0690400501', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'esim', options: [], contractId: '2199208', iccid: '8933010000000000175' },
       // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
       { msisdn: '0690400502', offerId: 'pro-50-ancien', offerLabel: 'Forfait Pro 50 Go (ancienne offre)', monthlyPrice: 27.99, isCard: false, simType: 'physique',
-        options: ['tv-gratuite', 'multisim', 'service-voix', 'messagerie-vocale', 'engagement-initial'] },
+        options: ['tv-gratuite', 'multisim', 'service-voix', 'messagerie-vocale', 'engagement-initial'], contractId: '2199209', iccid: '8933010000000000183' },
     ],
   },
 ];
