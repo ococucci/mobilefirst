@@ -481,10 +481,11 @@ export class OrderStore {
     return n.mode === 'portabilite' ? n.portedMsisdn : n.msisdn;
   }
 
+  /** Nom du titulaire : raison sociale d'un client entreprise si elle est renseignée, sinon civilité, prénom et nom. */
   holderName(): string {
-    const c = this.customer();
-    if (c?.company) return c.company.raisonSociale;
-    const i = this.draft.identity;
-    return [i.civilite, i.prenom, i.nom].filter(Boolean).join(' ');
+    const company = this.customer()?.company?.raisonSociale?.trim();
+    if (company) return company;
+    const i = this.draft.identity ?? this.customer()?.identity;
+    return [i?.civilite, i?.prenom, i?.nom].map((v) => v?.trim()).filter(Boolean).join(' ');
   }
 }

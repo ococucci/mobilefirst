@@ -70,6 +70,17 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     expect(store.selectedPromo()).toBeNull();
   });
 
+  it('nom du titulaire : raison sociale si renseignée, sinon civilité, prénom et nom (jamais « null »)', () => {
+    store.draft.identity = { civilite: 'Mme', prenom: 'Marie', nom: 'Dupont' } as never;
+    store.customer.set({ id: 'CL-1', company: { raisonSociale: null, siren: null, siret: null } } as never);
+    expect(store.holderName()).toBe('Mme Marie Dupont');
+    store.customer.set({ id: 'CL-2', company: { raisonSociale: 'Boulangerie des Îles' } } as never);
+    expect(store.holderName()).toBe('Boulangerie des Îles');
+    store.customer.set({ id: 'CL-3' } as never);
+    store.draft.identity = { civilite: null, prenom: 'Luc', nom: 'Bernard' } as never;
+    expect(store.holderName()).toBe('Luc Bernard');
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'o1' }]);
