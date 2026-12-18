@@ -57,7 +57,7 @@ export class SimBlock {
       case 'format':
         return 'ICCID invalide : 19 ou 20 chiffres commençant par 89.';
       case 'inconnu':
-        return 'ICCID inconnu du stock boutique (si-financier).';
+        return 'ICCID inconnu du stock de la boutique.';
       case null:
         return this.showErrors() && !this.store.draft.hardware.iccid.trim()
           ? "La SIM est obligatoire : saisissez ou scannez l'ICCID."

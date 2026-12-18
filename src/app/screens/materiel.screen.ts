@@ -39,7 +39,7 @@ import { CORRECT_FIELDS, FieldError, focusFirstError } from '../ui/field-error';
           </div>
           @if (h.withTerminal) {
             @if (loadingTerminals()) {
-              <p class="msg loading" role="status" style="margin: 1rem 0 0"><span class="spinner"></span> Chargement du catalogue des terminaux (si-financier)…</p>
+              <p class="msg loading" role="status" style="margin: 1rem 0 0"><span class="spinner"></span> Chargement des terminaux…</p>
             }
             <div class="terminal-grid" style="margin-top: 1rem" [attr.aria-busy]="loadingTerminals()">
               <div class="field">
@@ -85,7 +85,7 @@ import { CORRECT_FIELDS, FieldError, focusFirstError } from '../ui/field-error';
                 </div>
               }
             </div>
-            <p class="small muted">Le terminal est géré par l'enabler si-financier et réglé en caisse. Son prix dépend du niveau de l'offre choisie.</p>
+            <p class="small muted">Le terminal est réglé en caisse. Son prix dépend du niveau de l'offre choisie.</p>
           }
         </div>
 
@@ -102,7 +102,7 @@ import { CORRECT_FIELDS, FieldError, focusFirstError } from '../ui/field-error';
             <label for="iban">IBAN</label>
             <input id="iban" autocomplete="off" placeholder="FR76 …" [(ngModel)]="sepa.iban" (ngModelChange)="sepa.ibanToken = null"
               [class.ok]="!!sepa.ibanToken" [class.ko]="serr('iban')" [attr.aria-invalid]="!!serr('iban')" aria-describedby="iban-error" />
-            @if (sepa.ibanToken; as t) { <span class="msg ok">Mandat contrôlé et stocké (api IML) · compte tokenisé {{ t.codeIban }} {{ t.bankIdentifier }} {{ t.bankBranchIdentifier }} {{ t.accountNumber }} {{ t.ribCheckDigits }}</span> }
+            @if (sepa.ibanToken; as t) { <span class="msg ok">Mandat contrôlé et enregistré · compte {{ t.codeIban }} {{ t.bankIdentifier }} {{ t.bankBranchIdentifier }} {{ t.accountNumber }} {{ t.ribCheckDigits }}</span> }
             @else { <app-field-error for="iban" [message]="serr('iban')" /> }
           </div>
           <p class="small muted">Le mandat SEPA est signé hors de l'outil. Aucun paiement par carte bancaire dans l'outil.</p>

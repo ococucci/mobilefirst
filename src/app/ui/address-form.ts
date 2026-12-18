@@ -34,14 +34,14 @@ export const hasAddress = (a: { nomVoie: string; codePostal: string; commune: st
           }
         </ul>
       } @else if (searching()) {
-        <span class="msg loading" role="status"><span class="spinner"></span> Recherche d'adresses (Api-ORAS)…</span>
+        <span class="msg loading" role="status"><span class="spinner"></span> Recherche d'adresses…</span>
       } @else if (searched() && query.trim().length >= minLength) {
-        <span class="msg">Aucune adresse trouvée par Api-ORAS.</span>
+        <span class="msg">Aucune adresse trouvée.</span>
       }
       @if (error()) {
         <app-field-error for="addr" [message]="error()" />
       } @else {
-        <span class="msg">Choisissez une adresse proposée par Api-ORAS : elle remplit les champs ci-dessous.</span>
+        <span class="msg">Choisissez une adresse dans la liste : elle remplit les champs ci-dessous.</span>
       }
     </div>
     <div class="address-grid">

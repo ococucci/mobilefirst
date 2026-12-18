@@ -63,14 +63,14 @@ import { run } from '../ui/run';
                     </select>
                     <app-field-error for="pdate" [message]="nerr('portingDate')" />
                     @if (checkingPortability()) {
-                      <span class="msg loading"><span class="spinner"></span> Vérification auprès de PNM…</span>
+                      <span class="msg loading"><span class="spinner"></span> Vérification de la portabilité…</span>
                     } @else if (portingDays().length && !nerr('portingDate')) {
-                      <span class="msg ok">Numéro portable selon PNM</span>
+                      <span class="msg ok">Numéro portable</span>
                     }
                   </div>
                 </div>
                 @if (operatorsError()) { <span class="msg ko">{{ operatorsError() }}</span> }
-                <span class="small muted">Saisissez le numéro, le RIO puis l'opérateur : ils sont contrôlés auprès de PNM, qui propose ensuite les dates de portage.</span>
+                <span class="small muted">Saisissez le numéro, le RIO puis l'opérateur : ils sont vérifiés, puis les dates de portage sont proposées.</span>
               }
             </div>
           </div>
@@ -87,13 +87,11 @@ import { run } from '../ui/run';
                     @for (num of store.availableNumbers(); track num) { <option [value]="num">{{ fmt(num) }}</option> }
                   </select>
                   @if (loadingNumbers()) {
-                    <span class="msg loading" role="status"><span class="spinner"></span> Chargement des numéros disponibles (api ressource)…</span>
+                    <span class="msg loading" role="status"><span class="spinner"></span> Chargement des numéros disponibles…</span>
                   } @else if (nerr('msisdn')) {
                     <app-field-error for="newmsisdn" [message]="nerr('msisdn')" />
                   } @else if (!store.availableNumbers().length) {
                     <span class="msg ko">Aucun numéro disponible pour le moment.</span>
-                  } @else {
-                    <span class="msg">Numéros disponibles fournis par api ressource.</span>
                   }
                 </div>
               }
@@ -206,7 +204,7 @@ import { run } from '../ui/run';
               @if (sponsorErr()) {
                 <app-field-error for="sponsor" [message]="sponsorErr()" />
               } @else if (d.openMl.valid !== true) {
-                <span class="msg">Saisissez le N° puis lancez la recherche (api RHOC).</span>
+                <span class="msg">Saisissez le N° puis lancez la recherche.</span>
               }
             </div>
 
@@ -358,13 +356,13 @@ export class ForfaitScreen {
       // Retour sur l'écran avec une portabilité déjà saisie : contrôle refait pour retrouver les dates de portage.
       if (this.portabilityReady()) await this.checkPortability();
     } catch {
-      this.operatorsError.set('Opérateurs donneurs indisponibles (PNM) : la portabilité ne peut pas être saisie pour le moment.');
+      this.operatorsError.set('Opérateurs donneurs indisponibles : la portabilité ne peut pas être saisie pour le moment.');
     }
   }
 
   protected portingDatePlaceholder(): string {
     if (this.portingDays().length) return 'Choisir';
-    if (this.checkingPortability()) return 'Vérification PNM…';
+    if (this.checkingPortability()) return 'Vérification de la portabilité…';
     if (this.portabilityRefusal()) return 'Portabilité refusée';
     return "Saisir d'abord numéro, RIO et opérateur";
   }
@@ -417,7 +415,7 @@ export class ForfaitScreen {
     if (!this.submitted()) return null;
     const error = this.numberErrors()[field] ?? null;
     if (field === 'portingDate' && error && !this.portingDays().length && !this.portabilityRefusal()) {
-      return 'Saisissez le numéro, le RIO et l\'opérateur : PNM propose ensuite les dates de portage.';
+      return 'Saisissez le numéro, le RIO et l\'opérateur : les dates de portage sont proposées ensuite.';
     }
     return error;
   }

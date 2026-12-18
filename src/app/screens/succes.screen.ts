@@ -40,7 +40,7 @@ import { OrderStore } from '../store/order.store';
           @if (r.cashDue > 0) {
             <div class="cash"><span>À régler en caisse</span><span>{{ euro(r.cashDue) }}</span></div>
             @if (r.paymentRef) {
-              <div class="notice green">Paiement en caisse enregistré (managePayment) · {{ r.paymentRef }}</div>
+              <div class="notice green">Paiement en caisse enregistré · {{ r.paymentRef }}</div>
             } @else {
               <button type="button" class="btn" style="width: 100%; margin-bottom: 1rem" (click)="recordPayment()" [disabled]="recording()">
                 @if (recording()) { <span class="spinner"></span> } Confirmer l'encaissement en caisse

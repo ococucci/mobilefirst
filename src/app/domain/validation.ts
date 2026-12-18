@@ -67,7 +67,7 @@ export function numberErrors(n: NumberChoice, today = new Date().toISOString().s
 export function sponsorError(enabled: boolean, sponsor: string, valid: boolean | null): string | null {
   if (!enabled) return null;
   if (!sponsor.trim()) return 'Saisissez le N° sponsor ou décochez la remise.';
-  if (valid === false) return 'Sponsor non reconnu par api RHOC.';
+  if (valid === false) return 'Sponsor non reconnu.';
   if (valid !== true) return 'Cliquez sur la loupe pour rechercher le sponsor.';
   return null;
 }
