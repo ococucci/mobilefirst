@@ -3,7 +3,7 @@ import { ApiErrors } from '../api/api-base';
 import { CatalogApi } from '../api/catalog.api';
 import { CustomerApi } from '../api/customer.api';
 import { HardwareApi } from '../api/hardware.api';
-import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Promo, Score, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
+import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Promo, Score, Segmentation, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
 import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions } from '../domain/rules';
 
 export type CustomerStatus = 'connu' | 'controle' | 'cree';
@@ -161,7 +161,7 @@ export class OrderStore {
    * sur un écran. reset() les oublie pour la commande suivante ; un appel en échec pourra être relancé.
    */
   private readonly loads = new Map<string, Promise<void>>();
-  /** Territoire pour lequel le catalogue a été demandé. */
+  /** Territoire et segmentation pour lesquels le catalogue a été demandé. */
   private offersTerritoire: string | null = null;
   /** Incrémenté à chaque nouvelle commande : la réponse d'un appel lancé avant reset() est ignorée. */
   private generation = 0;
@@ -176,11 +176,13 @@ export class OrderStore {
     // (GUADELOUPE, MARTINIQUE, GUYANE, STMARTIN, STBARTHELEMY) : il est rappelé si cette valeur a changé
     // (adresse de facturation modifiée à l'étape Client), sinon il reste en cache pour la commande.
     const area = catalogArea(this.territoire());
-    if (area !== this.offersTerritoire) {
+    const segmentation = this.segmentation();
+    const key = `${area}|${segmentation}`;
+    if (key !== this.offersTerritoire) {
       this.loads.delete('offers');
-      this.offersTerritoire = area;
+      this.offersTerritoire = key;
     }
-    return this.once('offers', () => this.catalogApi.offers(area), (v) => this.offers.set(v));
+    return this.once('offers', () => this.catalogApi.offers(area, segmentation), (v) => this.offers.set(v));
   }
 
   /**
@@ -194,13 +196,14 @@ export class OrderStore {
       return Promise.resolve(false);
     }
     const area = catalogArea(this.territoire());
-    const key = `${current}|${area}`;
+    const segmentation = this.segmentation();
+    const key = `${current}|${area}|${segmentation}`;
     if (key !== this.eligibleKey) {
       this.loads.delete('eligible');
       this.eligibleKey = key;
       this.eligibleOffers.set([]);
     }
-    return this.once('eligible', () => this.catalogApi.eligibleOffers(current, area), (v) => this.eligibleOffers.set(v));
+    return this.once('eligible', () => this.catalogApi.eligibleOffers(current, area, segmentation), (v) => this.eligibleOffers.set(v));
   }
 
   /** Modification d'options : options proposées pour l'offre actuelle de la ligne, rappelées si la ligne change d'offre. */
@@ -479,6 +482,12 @@ export class OrderStore {
     if (this.flow() !== 'acquisition') return this.draft.lineMsisdn ?? '';
     const n = this.draft.number;
     return n.mode === 'portabilite' ? n.portedMsisdn : n.msisdn;
+  }
+
+  /** Segmentation du client pour le catalogue : BUSINESS pour une entreprise, GP sinon. */
+  segmentation(): Segmentation {
+    const c = this.customer();
+    return c?.type === 'PRO' || !!c?.company?.raisonSociale?.trim() ? 'BUSINESS' : 'GP';
   }
 
   /** Nom du titulaire : raison sociale d'un client entreprise si elle est renseignée, sinon civilité, prénom et nom. */

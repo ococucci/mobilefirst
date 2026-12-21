@@ -124,6 +124,9 @@ export interface Line {
   iccid?: string | null;
 }
 
+/** Segmentation du client pour le catalogue : particulier (GP) ou entreprise (BUSINESS). */
+export type Segmentation = 'GP' | 'BUSINESS';
+
 export interface Customer {
   id: string;
   type: 'GP' | 'PRO';

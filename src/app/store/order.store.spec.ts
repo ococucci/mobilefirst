@@ -81,9 +81,22 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     expect(store.holderName()).toBe('Luc Bernard');
   });
 
+  it('catalogue : segmentation BUSINESS pour une entreprise, GP sinon ; nouvel appel si elle change', async () => {
+    store.customer.set({ id: 'CL-201', type: 'PRO', company: { raisonSociale: 'Boulangerie des Îles' } } as never);
+    expect(store.segmentation()).toBe('BUSINESS');
+    const pro = store.loadCatalog();
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=BUSINESS').flush([{ id: 'p1' }]);
+    await pro;
+    store.customer.set({ id: 'CL-101', type: 'GP', company: { raisonSociale: null } } as never);
+    expect(store.segmentation()).toBe('GP');
+    const gp = store.loadCatalog();
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([{ id: 'g1' }]);
+    await gp;
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'o1' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([{ id: 'o1' }]);
     expect(await first).toBe(true);
     expect(await store.loadCatalog()).toBe(false);
     http.expectNone((r) => r.url.endsWith('/catalog/offers'));
@@ -107,7 +120,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
   it('catalogue : territoire de l’adresse converti pour le catalogue (GUADELOUPE par défaut), nouvel appel s’il change', async () => {
     Object.assign(store.draft.address, { codePostal: '97200', territoire: 'MARTINIQUE' });
     const first = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers?territoire=MARTINIQUE').flush([{ id: 'm1' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=MARTINIQUE&segmentation=GP').flush([{ id: 'm1' }]);
     await first;
     await store.loadCatalog();
     http.expectNone((r) => r.url.endsWith('/catalog/offers'));
@@ -115,7 +128,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     // Adresse modifiée (autre territoire) : le catalogue est redemandé.
     Object.assign(store.draft.address, { codePostal: '97150', territoire: '' });
     const second = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers?territoire=STMARTIN').flush([{ id: 's1' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=STMARTIN&segmentation=GP').flush([{ id: 's1' }]);
     expect(await second).toBe(true);
     expect(store.offers().map((o) => o.id)).toEqual(['s1']);
     http.verify();
@@ -124,7 +137,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
   it('deux demandes simultanées partagent le même appel', async () => {
     const a = store.loadCatalog();
     const b = store.loadCatalog();
-    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([]);
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([]);
     expect(await Promise.all([a, b])).toEqual([true, false]);
     http.verify();
   });
@@ -145,7 +158,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
   it('une réponse arrivée après reset est ignorée', async () => {
     const stale = store.loadCatalog();
     store.reset();
-    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE').flush([{ id: 'ancien' }]);
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([{ id: 'ancien' }]);
     await stale;
     expect(store.offers()).toEqual([]);
   });
