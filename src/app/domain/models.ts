@@ -189,6 +189,8 @@ export interface OpenMl {
   /** Libellé affiché sur l'offre (ex. « Open ML −10 €/mois ») ; absent si l'offre n'est pas éligible. */
   label?: string | null;
   monthlyDiscount?: number | null;
+  /** Identifiant de la remise Open ML dans BSCS. */
+  bscsId?: string | null;
 }
 
 export interface Promo {

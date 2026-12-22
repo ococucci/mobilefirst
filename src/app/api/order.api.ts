@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Address, ChangeServiceDto, Flow, IbanToken, Identity, ProductRef, SimType, Sponsor } from '../domain/models';
+import { Address, ChangeServiceDto, OpenMl, Flow, IbanToken, Identity, ProductRef, SimType, Sponsor } from '../domain/models';
 import { APP_CONFIG } from '../config';
 
 /** Corps commun à POST /contracts et POST /orders ; les champs utiles dépendent de la demande. */
@@ -17,6 +17,8 @@ export interface OrderRequest {
   offer?: ProductRef | null;
   /** Remise api-promo advice choisie parmi celles de l'offre (pas Open ML) ; la première par défaut. */
   promo?: ProductRef | null;
+  /** Remise Open ML de l'offre, si un sponsor est activé (le serveur la fixe d'après le catalogue). */
+  openMl?: OpenMl | null;
   /** Liste complète souhaitée (pour une modification d'options, le serveur calcule ajouts et retraits). */
   options?: ProductRef[];
   /** Modification d'options : ajouts et retraits (recalculés par le serveur). */

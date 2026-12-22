@@ -150,6 +150,7 @@ const openMl = (monthlyDiscount: number) => ({
   id: `OPENML_${monthlyDiscount}E`,
   label: `Open ML −${monthlyDiscount} €/mois`,
   monthlyDiscount,
+  bscsId: monthlyDiscount === 5 ? '2305' : '2310',
 });
 const promo10 = { id: 'promo-10e-6m', bscsId: '2201', label: '−10 € / 6 mois', monthlyDiscount: 10, durationMonths: 6 };
 const promo5 = { id: 'promo-5e-12m', bscsId: '2205', label: '−5 € / 12 mois', monthlyDiscount: 5, durationMonths: 12 };

@@ -201,6 +201,8 @@ export class ConfirmationScreen {
     const d = s.draft;
     const iccid = d.hardware.iccid.replace(/\s/g, '');
     const openMl = d.openMl.enabled && d.openMl.valid === true;
+    // Remise Open ML de l'offre (avec son bscsId), envoyée seulement si le sponsor est activé et reconnu.
+    const openMlOffer = openMl ? (s.offer(d.offerId)?.openMl ?? null) : null;
     // Sponsor tel que renvoyé par RHOC (le serveur le revérifie à la validation).
     const o = d.openMl;
     const openMlSponsor = openMl ? { msisdn: o.msisdn || o.sponsor, lastName: o.lastName, firstName: o.firstName, tokenId: o.tokenId ?? '' } : null;
@@ -239,6 +241,7 @@ export class ConfirmationScreen {
           offer,
           promo,
           options,
+          openMl: openMlOffer,
           openMlSponsor,
           openMlConditionsAccepted,
           sim: { type: d.hardware.simType, iccid },
@@ -249,7 +252,7 @@ export class ConfirmationScreen {
         };
       }
       case 'forfait':
-        return { ...base, lineMsisdn: d.lineMsisdn, offer, promo, options, openMlSponsor, openMlConditionsAccepted };
+        return { ...base, lineMsisdn: d.lineMsisdn, offer, promo, options, openMl: openMlOffer, openMlSponsor, openMlConditionsAccepted };
       case 'options':
         // Ajouts et retraits, tels qu'affichés au conseiller (le serveur les recalcule).
         return { ...base, lineMsisdn: d.lineMsisdn, options, changeService: changeService(s.optionsChange(), s.optionsOffer()) };
