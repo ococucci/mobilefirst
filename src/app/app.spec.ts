@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -57,19 +56,24 @@ describe('App', () => {
     fixture.detectChanges();
     expect(cancel()).toBeDefined();
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    const button = (text: string) => [...el.querySelectorAll('.modal button')].find((x) => x.textContent?.includes(text)) as HTMLButtonElement;
     cancel()!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.modal h2')?.textContent).toContain('Annuler la commande ?');
+    button('Reprendre la commande').click();
+    fixture.detectChanges();
+    expect(el.querySelector('.modal')).toBeNull();
     expect(store.screen()).toBe('demande');
     expect(store.draft.lineMsisdn).toBe('0690123456');
 
-    confirm.mockReturnValueOnce(true);
     cancel()!.click();
+    fixture.detectChanges();
+    button('Annuler la commande').click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(store.screen()).toBe('identification');
     expect(store.customer()).toBeNull();
     expect(store.draft.lineMsisdn).toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Nouvelle demande');
-    confirm.mockRestore();
   });
 });

@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { OrderStore } from '../store/order.store';
 import { Recap } from './recap';
 
@@ -18,7 +18,7 @@ import { Recap } from './recap';
           <p class="hint">{{ hint() }}</p>
         }
         @if (cancellable()) {
-          <button type="button" class="btn dark" [disabled]="busy()" (click)="cancel()">Annuler la commande</button>
+          <button type="button" class="btn dark" [disabled]="busy()" (click)="askCancel()">Annuler la commande</button>
         }
         <button type="button" class="btn primary" [disabled]="disabled() || busy()" (click)="primary.emit()">
           @if (busy()) { <span class="spinner" aria-hidden="true"></span> }
@@ -26,6 +26,20 @@ import { Recap } from './recap';
         </button>
       </aside>
     </div>
+
+    @if (confirming()) {
+      <div class="modal-backdrop" (click)="keep()">
+        <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-text"
+          (click)="$event.stopPropagation()" (keydown.escape)="keep()">
+          <h2 id="cancel-title">Annuler la commande ?</h2>
+          <p id="cancel-text" class="muted">Les informations saisies seront perdues et vous reviendrez à l'écran Nouvelle demande.</p>
+          <div class="modal-actions">
+            <button #keepButton type="button" class="btn" (click)="keep()">Reprendre la commande</button>
+            <button type="button" class="btn dark" (click)="cancel()">Annuler la commande</button>
+          </div>
+        </div>
+      </div>
+    }
   `,
 })
 export class Page {
@@ -43,10 +57,23 @@ export class Page {
     return this.store.screen() !== 'identification';
   }
 
-  /** Abandon de la prise de commande, après confirmation : tout est oublié et on revient à l'écran Nouvelle demande. */
+  /** Fenêtre de confirmation de l'abandon de la commande. */
+  protected readonly confirming = signal(false);
+  private readonly keepButton = viewChild<ElementRef<HTMLButtonElement>>('keepButton');
+
+  protected askCancel(): void {
+    this.confirming.set(true);
+    // Focus sur « Reprendre la commande » : Entrée ou Échap par réflexe ne font rien perdre.
+    setTimeout(() => this.keepButton()?.nativeElement.focus());
+  }
+
+  protected keep(): void {
+    this.confirming.set(false);
+  }
+
+  /** Abandon confirmé : tout est oublié et on revient à l'écran Nouvelle demande. */
   protected cancel(): void {
-    if (window.confirm('Annuler la prise de commande ? Les informations saisies seront perdues.')) {
-      this.store.reset();
-    }
+    this.confirming.set(false);
+    this.store.reset();
   }
 }
