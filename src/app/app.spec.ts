@@ -1,9 +1,11 @@
+import { vi } from 'vitest';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ApiErrors, apiErrorInterceptor } from './api/api-base';
 import { App } from './app';
 import { APP_CONFIG, normalize } from './config';
+import { OrderStore } from './store/order.store';
 
 describe('App', () => {
   const start = async () => {
@@ -37,5 +39,37 @@ describe('App', () => {
     http.expectOne('/actuator/health').flush({ status: 'DOWN' }, { status: 503, statusText: 'Service Unavailable' });
     await fixture.whenStable();
     expect(errors.message()).toContain('injoignable');
+  });
+
+  it('« Annuler la commande » : absent sur Nouvelle demande, puis réinitialise après confirmation', async () => {
+    const { fixture, http } = await start();
+    http.expectOne('/actuator/health').flush({ status: 'UP' });
+    const el = fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(OrderStore);
+    const cancel = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Annuler la commande'));
+    expect(cancel()).toBeUndefined();
+
+    store.customer.set({ id: 'CL-1', type: 'GP', identity: {}, lines: [] } as never);
+    store.chooseFlow('options');
+    store.draft.lineMsisdn = '0690123456';
+    store.go('demande');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(cancel()).toBeDefined();
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    cancel()!.click();
+    expect(store.screen()).toBe('demande');
+    expect(store.draft.lineMsisdn).toBe('0690123456');
+
+    confirm.mockReturnValueOnce(true);
+    cancel()!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(store.screen()).toBe('identification');
+    expect(store.customer()).toBeNull();
+    expect(store.draft.lineMsisdn).toBeNull();
+    expect(el.querySelector('h1')?.textContent).toContain('Nouvelle demande');
+    confirm.mockRestore();
   });
 });
