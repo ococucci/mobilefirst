@@ -43,7 +43,7 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     store.draft.lineMsisdn = '0690400502';
     const option = (id: string, price: number) => ({ id, bscsId: null, label: id, price, included: false, incompatibleOptions: [] });
     const load = store.loadEligibleOptions();
-    http.expectOne('/api/v1/eligibleOptions/pro-50-ancien').flush([option('tv-gratuite', 0), option('multisim', 4), option('securite', 2)]);
+    http.expectOne('/api/v1/eligibleOptions/pro-50-ancien?territoire=GUADELOUPE&segmentation=GP').flush([option('tv-gratuite', 0), option('multisim', 4), option('securite', 2)]);
     await load;
 
     // Aucun appel au catalogue : l'offre n'y est plus.

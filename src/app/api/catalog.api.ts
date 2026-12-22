@@ -45,8 +45,9 @@ export class CatalogApi {
   }
 
   /** Options proposées en modification d'options pour une ligne de cette offre (service eligibleOptions). */
-  eligibleOptions(offerId: string): Promise<OfferOption[]> {
-    return firstValueFrom(this.http.get<OfferOption[]>(`${this.api}/eligibleOptions/${encodeURIComponent(offerId)}`));
+  eligibleOptions(offerId: string, territoire?: string, segmentation?: Segmentation): Promise<OfferOption[]> {
+    const params = catalogParams(territoire, segmentation);
+    return firstValueFrom(this.http.get<OfferOption[]>(`${this.api}/eligibleOptions/${encodeURIComponent(offerId)}`, { params }));
   }
 
   availableNumbers(): Promise<string[]> {

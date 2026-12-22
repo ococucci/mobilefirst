@@ -213,12 +213,16 @@ export class OrderStore {
       this.eligibleOptions.set(null);
       return Promise.resolve(false);
     }
-    if (current !== this.eligibleOptionsOfferId) {
+    // Rappelées si la ligne (son offre), le territoire ou la segmentation change.
+    const area = catalogArea(this.territoire());
+    const segmentation = this.segmentation();
+    const key = `${current}|${area}|${segmentation}`;
+    if (key !== this.eligibleOptionsOfferId) {
       this.loads.delete('eligibleOptions');
-      this.eligibleOptionsOfferId = current;
+      this.eligibleOptionsOfferId = key;
       this.eligibleOptions.set(null);
     }
-    return this.once('eligibleOptions', () => this.catalogApi.eligibleOptions(current), (v) => this.eligibleOptions.set(v));
+    return this.once('eligibleOptions', () => this.catalogApi.eligibleOptions(current, area, segmentation), (v) => this.eligibleOptions.set(v));
   }
 
   /** Territoire de l'adresse du client (celui de l'adresse, ou à défaut déduit de son code postal). */
