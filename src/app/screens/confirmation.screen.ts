@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { OrderApi, OrderRequest } from '../api/order.api';
-import { formatDate, formatEuro, formatMsisdn, formatVoie, maskIban } from '../domain/format';
+import { formatBank, formatDate, formatEuro, formatMsisdn, formatTokenAccount, formatVoie, maskIban } from '../domain/format';
 import { FLOW_LABELS, ProductRef, Screen, SIM_REASONS } from '../domain/models';
 import { changeService, hasOneOffPrice, levelLabel, requiresContract } from '../domain/rules';
 import { OrderStore } from '../store/order.store';
@@ -127,9 +127,15 @@ export class ConfirmationScreen {
       cards.push({
         k: 'Matériel et paiement',
         v: `${h.simType === 'esim' ? 'eSIM' : 'SIM physique'} · ${card ? 'Puce à régler en caisse' : 'SEPA'}`,
-        s: card ? `ICCID ${h.iccid}` : `IBAN ${maskIban(d.sepa.iban)}`,
+        // Le prélèvement a sa propre carte (banque et compte) quand le mandat est enregistré.
+        s: card || d.sepa.ibanToken ? `ICCID ${h.iccid}` : `IBAN ${maskIban(d.sepa.iban)}`,
         edit: 'materiel',
       });
+      // Prélèvement SEPA : banque et compte tokenisés, pour vérifier avec le client (l'IBAN n'est jamais affiché en clair).
+      const token = d.sepa.ibanToken;
+      if (!card && token) {
+        cards.push({ k: 'Prélèvement SEPA', v: token.bankName || 'Banque inconnue', s: [formatBank({ bankBranchName: token.bankBranchName, codeBic: token.codeBic }), `Compte ${formatTokenAccount(token)}`].filter(Boolean).join(' · '), edit: 'materiel' });
+      }
       const t = s.selectedTerminal();
       if (t) {
         const level = levelLabel(s.selectedOffer()!.level);

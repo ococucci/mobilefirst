@@ -76,6 +76,11 @@ describe('bouchons intégrés (mode mock)', () => {
     expect(line.options).toContain('service-voix');
   });
 
+  it('mandat SEPA : jeton, banque, agence, BIC et état', async () => {
+    const t = await firstValueFrom(http.post<Record<string, string>>(`${api}/sepa-mandates`, { holder: 'Marie Dupont', iban: 'FR76 3000 6000 0112 3456 7890 189' }));
+    expect(t).toMatchObject({ codeIban: 'FR76', bankIdentifier: '30006', bankName: 'CREDIT AGRICOLE S A', bankBranchName: 'FRANCE', codeBic: 'AGRIFRPPXXX', status: 'TOKENIZED' });
+  });
+
   it('pays pour la nationalité : id et libellé, triés par libellé', async () => {
     const countries = await firstValueFrom(http.get<{ id: string; label: string }[]>(`${api}/catalog/countries`));
     expect(countries.find((c) => c.id === 'FR')?.label).toBe('France');

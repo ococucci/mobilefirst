@@ -63,6 +63,14 @@ export interface IbanToken {
   accountNumber: string;
   /** Clé RIB du jeton. */
   ribCheckDigits: string;
+  /** Nom de la banque du compte. */
+  bankName?: string | null;
+  /** Nom de l'agence. */
+  bankBranchName?: string | null;
+  /** Code BIC de la banque. */
+  codeBic?: string | null;
+  /** État dans IML (TOKENIZED une fois le mandat enregistré). */
+  status?: string | null;
 }
 
 

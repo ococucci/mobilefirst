@@ -376,8 +376,18 @@ function tokenize(uid: string, iban: string) {
     bankBranchIdentifier: bban.slice(5, 10),
     accountNumber: letters + bban.slice(17, 21),
     ribCheckDigits: bban.slice(21, 23),
+    ...(BANKS[bban.slice(0, 5)] ?? { bankName: `BANQUE ${bban.slice(0, 5)}`, bankBranchName: null, codeBic: null }),
+    status: 'TOKENIZED',
   };
 }
+
+/** Banque, agence et BIC d'après le code banque (comme le bouchon IML du backend). */
+const BANKS: Record<string, { bankName: string; bankBranchName: string | null; codeBic: string | null }> = {
+  '30006': { bankName: 'CREDIT AGRICOLE S A', bankBranchName: 'FRANCE', codeBic: 'AGRIFRPPXXX' },
+  '30004': { bankName: 'BNP PARIBAS', bankBranchName: 'FRANCE', codeBic: 'BNPAFRPPXXX' },
+  '20041': { bankName: 'LA BANQUE POSTALE', bankBranchName: 'FRANCE', codeBic: 'PSSTFRPPXXX' },
+  '10107': { bankName: 'BRED BANQUE POPULAIRE', bankBranchName: 'ANTILLES GUYANE', codeBic: 'BREDFRPPXXX' },
+};
 
 /** Bouchon PNM : jours ouvrés à partir du 2e jour ouvré suivant, sur 60 jours. */
 export function portingDays(now: Date): string[] {

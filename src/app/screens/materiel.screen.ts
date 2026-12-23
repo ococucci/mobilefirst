@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { OrderApi } from '../api/order.api';
-import { formatEuro } from '../domain/format';
+import { formatEuro, formatBank, formatTokenAccount } from '../domain/format';
 import { Terminal } from '../domain/models';
 import { levelLabel, oneOffPrice, terminalBrands } from '../domain/rules';
 import { sepaErrors, TerminalField, terminalErrors } from '../domain/validation';
@@ -102,7 +102,9 @@ import { CORRECT_FIELDS, FieldError, focusFirstError } from '../ui/field-error';
             <label for="iban">IBAN</label>
             <input id="iban" autocomplete="off" placeholder="FR76 …" [(ngModel)]="sepa.iban" (ngModelChange)="sepa.ibanToken = null"
               [class.ok]="!!sepa.ibanToken" [class.ko]="serr('iban')" [attr.aria-invalid]="!!serr('iban')" aria-describedby="iban-error" />
-            @if (sepa.ibanToken; as t) { <span class="msg ok">Mandat contrôlé et enregistré · compte {{ t.codeIban }} {{ t.bankIdentifier }} {{ t.bankBranchIdentifier }} {{ t.accountNumber }} {{ t.ribCheckDigits }}</span> }
+            @if (sepa.ibanToken; as t) {
+              <span class="msg ok">Mandat contrôlé et enregistré · {{ bank(t) || 'banque inconnue' }} · compte {{ account(t) }}</span>
+            }
             @else { <app-field-error for="iban" [message]="serr('iban')" /> }
           </div>
           <p class="small muted">Le mandat SEPA est signé hors de l'outil. Aucun paiement par carte bancaire dans l'outil.</p>
@@ -113,6 +115,8 @@ import { CORRECT_FIELDS, FieldError, focusFirstError } from '../ui/field-error';
 })
 export class MaterielScreen {
   protected readonly store = inject(OrderStore);
+  protected readonly bank = formatBank;
+  protected readonly account = formatTokenAccount;
   private readonly orders = inject(OrderApi);
   private readonly simBlock = viewChild.required(SimBlock);
 

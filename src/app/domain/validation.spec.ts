@@ -1,3 +1,4 @@
+import { formatBank, formatTokenAccount } from './format';
 import { describe, expect, it } from 'vitest';
 import { Identity } from './models';
 import { identityErrors, isValidPieceNumber, numberErrors, sepaErrors, sponsorConditionsError, sponsorError, terminalErrors } from './validation';
@@ -70,5 +71,14 @@ describe('Open ML, terminal et SEPA', () => {
   it('SEPA', () => {
     expect(sepaErrors('Marie Dupont', 'FR76 3000 6000 0112 3456 7890 189')).toEqual({});
     expect(Object.keys(sepaErrors('', 'FR00'))).toEqual(['holder', 'iban']);
+  });
+});
+
+describe('affichage du compte tokenisé', () => {
+  it('compte masqué et banque', () => {
+    const t = { codeIban: 'FR79', bankIdentifier: '30006', bankBranchIdentifier: '00148', accountNumber: 'YZPWWLX8901' };
+    expect(formatTokenAccount(t)).toBe('FR79 30006 00148 ••••8901');
+    expect(formatBank({ bankName: 'CREDIT AGRICOLE S A', bankBranchName: 'FRANCE', codeBic: 'AGRIFRPPXXX' })).toBe('CREDIT AGRICOLE S A · agence FRANCE · BIC AGRIFRPPXXX');
+    expect(formatBank({ bankName: 'BANQUE 12345', bankBranchName: null, codeBic: null })).toBe('BANQUE 12345');
   });
 });
