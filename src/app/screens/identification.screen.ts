@@ -214,6 +214,8 @@ export class IdentificationScreen {
     await run(this.busy, async () => {
       // 204 (numéro inconnu) : pas de client, on passe à la saisie de l'identité.
       const customer = await this.customers.findByMsisdn(this.msisdn);
+      // Autre client (ou numéro inconnu) que celui de la commande en cours : la commande repart de zéro.
+      if (customer?.id !== this.store.customer()?.id) this.reset();
       this.store.searchMsisdn.set(digits(this.msisdn));
       if (customer) {
         this.setResult(customer, 'connu', customer.score);

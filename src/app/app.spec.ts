@@ -76,4 +76,40 @@ describe('App', () => {
     expect(store.draft.lineMsisdn).toBeNull();
     expect(el.querySelector('h1')?.textContent).toContain('Nouvelle demande');
   });
+
+  it('nouvelle recherche sur un autre client : la commande en cours est réinitialisée ; même client : elle est gardée', async () => {
+    const { fixture, http } = await start();
+    http.expectOne('/actuator/health').flush({ status: 'UP' });
+    const el = fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(OrderStore);
+    const client = (id: string) => ({
+      id, type: 'GP', score: 'vert',
+      identity: { civilite: 'Mme', nom: id, prenom: 'Test', dateNaissance: '1980-01-01', pieceType: 'CNI', pieceNumero: '12AB34567' },
+      address: { numeroVoie: '1', nomVoie: 'rue A', codePostal: '97100', commune: 'Basse-Terre', territoire: 'GUADELOUPE', complement: '' },
+    });
+    const search = async (msisdn: string, id: string) => {
+      const input = el.querySelector('#msisdn') as HTMLInputElement;
+      input.value = msisdn;
+      input.dispatchEvent(new Event('input'));
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Rechercher le client'))!.click();
+      http.expectOne((r) => r.url.endsWith('/customers') && r.params.get('msisdn') === msisdn).flush(client(id));
+      await fixture.whenStable();
+    };
+
+    // Commande en cours pour CL-1 : changement de forfait, offre choisie.
+    await search('0690123456', 'CL-1');
+    store.chooseFlow('forfait');
+    store.draft.offerId = 'bl-60';
+
+    // Même client : rien n'est perdu.
+    await search('0690123456', 'CL-1');
+    expect(store.flow()).toBe('forfait');
+    expect(store.draft.offerId).toBe('bl-60');
+
+    // Autre client : la commande repart de zéro.
+    await search('0690400500', 'CL-2');
+    expect(store.customer()?.id).toBe('CL-2');
+    expect(store.flow()).toBeNull();
+    expect(store.draft.offerId).toBeNull();
+  });
 });

@@ -15,7 +15,8 @@ export function formatIccid(value: string): string {
   return digits(value).replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '';
   const [y, m, d] = iso.split('-');
   return y && m && d ? `${d}/${m}/${y}` : iso;
 }
