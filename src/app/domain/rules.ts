@@ -125,10 +125,10 @@ export function customerDataChanged(
   return differs(customer.identity, identity) || differs(customer.address, address);
 }
 
-function differs(before: object, after: object): boolean {
+function differs(before: object | null | undefined, after: object | null | undefined): boolean {
   const norm = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'string' ? v.trim() : JSON.stringify(v));
-  const a = before as Record<string, unknown>;
-  const b = after as Record<string, unknown>;
+  const a = (before ?? {}) as Record<string, unknown>;
+  const b = (after ?? {}) as Record<string, unknown>;
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].some((k) => norm(a[k]) !== norm(b[k]));
 }
 

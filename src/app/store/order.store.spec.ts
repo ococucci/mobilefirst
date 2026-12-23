@@ -94,6 +94,18 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     await gp;
   });
 
+  it('client du SI avec des champs null : identité et adresse sans null dans la commande', () => {
+    store.identify({ id: 'CL-9', type: 'GP', identity: { civilite: 'Mme', nom: 'Dupont', prenom: 'Marie', email: null, mobileContact: null },
+      address: { numeroVoie: null, nomVoie: 'DE PLIANE', codePostal: '97190', commune: 'LE GOSIER', territoire: null, complement: null } } as never,
+      'connu' as never, 'vert');
+    expect(store.draft.identity.email).toBe('');
+    expect(store.draft.identity.mobileContact).toBe('');
+    expect(store.draft.identity.pieceNumero).toBe('');
+    expect(store.draft.address.numeroVoie).toBe('');
+    expect(store.draft.address.complement).toBe('');
+    expect(store.draft.address.territoire).toBe('GUADELOUPE');
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([{ id: 'o1' }]);

@@ -82,3 +82,12 @@ describe('affichage du compte tokenisé', () => {
     expect(formatBank({ bankName: 'BANQUE 12345', bankBranchName: null, codeBic: null })).toBe('BANQUE 12345');
   });
 });
+
+describe('identité renvoyée par le SI avec des champs null', () => {
+  it('les champs absents sont signalés au lieu de faire planter le contrôle', () => {
+    const fromSi = { civilite: 'Mme', nom: 'Dupont', prenom: null, dateNaissance: '1988-03-14', departementNaissance: null, nationalite: null,
+      pieceType: 'CNI', pieceNumero: '12AB34567', mobileContact: null, email: null } as never;
+    const e = identityErrors(fromSi, true, '2026-12-23');
+    expect(Object.keys(e).sort()).toEqual(['email', 'mobileContact', 'prenom']);
+  });
+});

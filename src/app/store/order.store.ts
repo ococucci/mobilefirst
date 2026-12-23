@@ -21,6 +21,11 @@ export const emptyIdentity = (): Identity => ({
   email: '',
 });
 
+/** Copie de l'objet sans ses champs null ou absents (les valeurs par défaut s'appliquent à leur place). */
+function withoutNulls<T extends object>(value: T | null | undefined): Partial<T> {
+  return Object.fromEntries(Object.entries(value ?? {}).filter(([, v]) => v !== null && v !== undefined)) as Partial<T>;
+}
+
 export const emptyAddress = (): Address => ({ numeroVoie: '', nomVoie: '', codePostal: '', commune: '', territoire: '', complement: '' });
 
 /** Saisies du conseiller, liées aux formulaires (ngModel). */
@@ -350,9 +355,10 @@ export class OrderStore {
     this.customer.set(customer);
     this.customerStatus.set(status);
     this.score.set(score);
-    this.draft.identity = structuredClone(customer.identity);
-    this.draft.identitySnapshot = structuredClone(customer.identity);
-    this.draft.address = structuredClone(customer.address);
+    // Les champs absents du SI (null) deviennent des chaînes vides : les formulaires et les contrôles les attendent.
+    this.draft.identity = { ...emptyIdentity(), ...withoutNulls(customer.identity) };
+    this.draft.identitySnapshot = structuredClone(this.draft.identity);
+    this.draft.address = { ...emptyAddress(), ...withoutNulls(customer.address) };
     // Adresse connue sans territoire : il est déduit du code postal (et transmis à la mise à jour du client).
     if (!this.draft.address.territoire && this.draft.address.codePostal) {
       this.draft.address.territoire = territoireFromCodePostal(this.draft.address.codePostal);

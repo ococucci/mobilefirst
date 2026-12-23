@@ -17,18 +17,21 @@ export function isValidPieceNumber(value: string): boolean {
   return /^[A-Z0-9]{9}$|^[A-Z0-9]{12}$/.test(compact(value));
 }
 
+/** Valeur saisie sans espaces autour ; chaîne vide pour une valeur absente (null renvoyé par le SI). */
+const text = (value: string | null | undefined): string => (value ?? '').trim();
+
 export function identityErrors(i: Identity, full: boolean, today = new Date().toISOString().slice(0, 10)): Errors<keyof Identity> {
   const e: Errors<keyof Identity> = {};
-  if (!i.nom.trim()) e.nom = 'Le nom est obligatoire.';
-  if (!i.prenom.trim()) e.prenom = 'Le prénom est obligatoire.';
+  if (!text(i.nom)) e.nom = 'Le nom est obligatoire.';
+  if (!text(i.prenom)) e.prenom = 'Le prénom est obligatoire.';
   if (!i.dateNaissance) e.dateNaissance = 'La date de naissance est obligatoire.';
   else if (i.dateNaissance >= today || i.dateNaissance < '1900-01-01') e.dateNaissance = i.dateNaissance >= today ? 'La date de naissance doit être dans le passé.' : 'Date de naissance invalide.';
-  if (!i.pieceNumero.trim()) e.pieceNumero = 'Le n° de la pièce est obligatoire.';
+  if (!text(i.pieceNumero)) e.pieceNumero = 'Le n° de la pièce est obligatoire.';
   else if (!isValidPieceNumber(i.pieceNumero)) e.pieceNumero = 'N° invalide : 9 ou 12 lettres et chiffres.';
   if (full) {
-    if (!i.mobileContact.trim()) e.mobileContact = 'Le mobile de contact est obligatoire.';
+    if (!text(i.mobileContact)) e.mobileContact = 'Le mobile de contact est obligatoire.';
     else if (!isValidContactMobile(i.mobileContact)) e.mobileContact = CONTACT_MOBILE_MESSAGE;
-    if (!i.email.trim()) e.email = "L'email est obligatoire.";
+    if (!text(i.email)) e.email = "L'email est obligatoire.";
     else if (!isValidEmail(i.email)) e.email = 'Email invalide (exemple : nom@domaine.fr).';
   }
   return e;
