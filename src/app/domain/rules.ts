@@ -39,12 +39,14 @@ export function isValidMsisdn(value: string): boolean {
 }
 
 /**
- * Mobile de contact : format national (0690 12 34 56) ou international (590690123456, +590 690 12 34 56,
- * 0033 6 12 34 56 78), pour un mobile 06 ou 07.
+ * Numéro de contact : 12 chiffres commençant par 59 (590590123456, +590 690 12 34 56), ou un mobile 06/07 au
+ * format national (0690 12 34 56) ou international (0033 6 12 34 56 78).
  */
 export function isValidContactMobile(value: string): boolean {
   const v = value.trim().replace(/^00/, '+');
-  return /^\+?[\d\s.]+$/.test(v) && /^0[67]\d{8}$/.test(nationalNumber(v));
+  if (!/^\+?[\d\s.]+$/.test(v)) return false;
+  // 12 chiffres commençant par 59 (Antilles-Guyane, mobile ou fixe), ou un mobile 06/07 (national ou international).
+  return /^59\d{10}$/.test(digits(v)) || /^0[67]\d{8}$/.test(nationalNumber(v));
 }
 
 /** Code RIO : 2 chiffres opérateur, P ou E, 6 caractères client, 3 caractères de clé. */

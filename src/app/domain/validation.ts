@@ -10,7 +10,7 @@ export type Errors<K extends string = string> = Partial<Record<K, string>>;
 export const hasErrors = (errors: Errors): boolean => Object.keys(errors).length > 0;
 
 export const MSISDN_MESSAGE = 'Numéro invalide : 10 chiffres commençant par 06 ou 07.';
-export const CONTACT_MOBILE_MESSAGE = 'Numéro invalide : 06 ou 07 sur 10 chiffres, ou au format international (ex. 590690123456).';
+export const CONTACT_MOBILE_MESSAGE = 'Numéro invalide : 06 ou 07 sur 10 chiffres, ou 12 chiffres commençant par 59 (ex. 590690123456).';
 
 /** Ancienne CNI : 12 caractères ; nouvelle CNI et passeport : 9 caractères. */
 export function isValidPieceNumber(value: string): boolean {
