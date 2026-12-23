@@ -8,13 +8,14 @@ import { NumberChoice, numberErrors, sponsorConditionsError, sponsorError } from
 import { OrderStore, emptyOpenMl } from '../store/order.store';
 import { CustomerBanner } from '../ui/customer-banner';
 import { CORRECT_FIELDS, FieldError, focusFirstError } from '../ui/field-error';
+import { OptionParameters } from '../ui/option-parameters';
 import { Page } from '../ui/page';
 import { run } from '../ui/run';
 
 /** Écrans 3, 3b et 3c : numéro d'appel, famille, forfaits, Open ML et options. */
 @Component({
   selector: 'app-forfait',
-  imports: [FormsModule, Page, CustomerBanner, FieldError],
+  imports: [OptionParameters, FormsModule, Page, CustomerBanner, FieldError],
   template: `
     @let d = store.draft;
     @let n = d.number;
@@ -253,6 +254,9 @@ import { run } from '../ui/run';
               <input type="checkbox" [disabled]="o.included || !!blocker" [checked]="o.included || d.options.includes(o.id)"
                 (change)="setOption(o.id, $any($event.target).checked)" />
             </label>
+            @if ((o.included || d.options.includes(o.id)) && o.parameters?.length) {
+              <app-option-parameters [option]="o" [showErrors]="submitted()" />
+            }
           } @empty {
             <p class="muted">Aucune option n'est proposée avec cette offre.</p>
           }
@@ -505,7 +509,8 @@ export class ForfaitScreen {
 
   private invalid(): boolean {
     const numberInvalid = !this.isChange && (Object.keys(this.numberErrors()).length > 0 || !!this.portabilityRefusal());
-    return numberInvalid || !!this.offerError() || !!this.sponsorErr() || !!this.conditionsErr();
+    return numberInvalid || !!this.offerError() || !!this.sponsorErr() || !!this.conditionsErr()
+      || this.store.optionsWithParameterErrors().length > 0;
   }
 
   /** Rappel près du bouton, tant qu'il reste des champs en erreur. */

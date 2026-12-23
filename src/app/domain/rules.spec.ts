@@ -17,6 +17,9 @@ import {
   isValidImei,
   isValidMsisdn,
   changeService,
+  optionParameterValues,
+  optionParameterErrors,
+  optionLabel,
   isValidContactMobile,
   isValidRio,
   monthly,
@@ -116,6 +119,29 @@ describe('remise Open ML', () => {
     expect(isOpenMlAvailable(offer({ family: 'prepaye', openMl: { eligible: false } }))).toBe(false);
     expect(isOpenMlAvailable(offer(), { isCard: true } as Line)).toBe(false);
     expect(isOpenMlAvailable(offer(), { isCard: false } as Line)).toBe(true);
+  });
+});
+
+describe('paramètres des options', () => {
+  const multisim = opt('multisim', 3, { label: 'Multi-SIM', parameters: [{ id: 'NB', description: 'Nombre de cartes', value: 'VF_1', possibleValues: { VF_1: '1 carte', VF_2: '2 cartes' } }] });
+  const montre = opt('montre', 5, { label: 'Montre', parameters: [{ id: 'SERIE', description: 'N° de série', value: null, possibleValues: {} }] });
+  it('valeur saisie, sinon celle de la ligne, sinon celle du catalogue', () => {
+    expect(optionParameterValues(multisim, undefined, undefined)).toEqual({ NB: 'VF_1' });
+    expect(optionParameterValues(multisim, undefined, { NB: 'VF_2' })).toEqual({ NB: 'VF_2' });
+    expect(optionParameterValues(multisim, { NB: 'VF_1' }, { NB: 'VF_2' })).toEqual({ NB: 'VF_1' });
+    expect(optionParameterValues(montre, { SERIE: '  SN-1 ' }, undefined)).toEqual({ SERIE: 'SN-1' });
+  });
+  it('valeur vide ou hors liste signalée ; valeur par défaut acceptée', () => {
+    expect(optionParameterErrors(montre, { SERIE: '' })).toEqual({ SERIE: 'Renseignez « N° de série ».' });
+    expect(optionParameterErrors(multisim, { NB: 'VF_9' })).toEqual({ NB: 'Choisissez « Nombre de cartes » dans la liste.' });
+    expect(optionParameterErrors(multisim, { NB: 'VF_1' })).toEqual({});
+  });
+  it('libellé avec la valeur choisie et ChangeServiceDto avec modify', () => {
+    expect(optionLabel(multisim, { NB: 'VF_2' })).toBe('Multi-SIM (Nombre de cartes : 2 cartes)');
+    const dto = changeService({ added: ['montre'], removed: [], delta: 5 }, { options: [multisim, montre] },
+      (id) => (id === 'montre' ? [{ id: 'SERIE', value: 'SN-1' }] : [{ id: 'NB', value: 'VF_2' }]), ['multisim']);
+    expect(dto.add[0].parameters).toEqual([{ id: 'SERIE', value: 'SN-1' }]);
+    expect(dto.modify).toEqual([{ id: 'multisim', bscsId: '0', libelle: 'Multi-SIM', parameters: [{ id: 'NB', value: 'VF_2' }] }]);
   });
 });
 

@@ -106,6 +106,34 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     expect(store.draft.address.territoire).toBe('GUADELOUPE');
   });
 
+  it('paramètres d’options : à renseigner, et changement de valeur sur la ligne = option modifiée', async () => {
+    store.chooseFlow('options');
+    store.customer.set({ id: 'CL-1' } as never);
+    store.lines.set([{ msisdn: '0690400503', offerId: 'nb-100', offerLabel: 'Forfait 100 Go', monthlyPrice: 24.99, isCard: false,
+      simType: 'physique', options: ['multisim'], optionParameters: { multisim: { NB: 'VF_2' } } }]);
+    store.draft.lineMsisdn = '0690400503';
+    store.draft.options = ['multisim'];
+    const multisim = { id: 'multisim', bscsId: '303', label: 'Multi-SIM', price: 3, included: false, incompatibleOptions: [],
+      parameters: [{ id: 'NB', description: 'Nombre de cartes', value: 'VF_1', possibleValues: { VF_1: '1 carte', VF_2: '2 cartes' } }] };
+    const montre = { id: 'montre', bscsId: '304', label: 'Montre', price: 5, included: false, incompatibleOptions: [],
+      parameters: [{ id: 'SERIE', description: 'N° de série', value: null, possibleValues: {} }] };
+    const load = store.loadEligibleOptions();
+    http.expectOne((r) => r.url.endsWith('/eligibleOptions/nb-100')).flush([multisim, montre]);
+    await load;
+
+    // Valeur de la ligne (2 cartes) reprise : pas de modification.
+    expect(store.optionValues(multisim)).toEqual({ NB: 'VF_2' });
+    expect(store.modifiedOptions()).toEqual([]);
+    // Passage à 1 carte : option modifiée.
+    store.setOptionParameter('multisim', 'NB', 'VF_1');
+    expect(store.modifiedOptions()).toEqual(['multisim']);
+    // Montre ajoutée sans son numéro de série : paramètre à renseigner.
+    store.draft.options = ['multisim', 'montre'];
+    expect(store.optionsWithParameterErrors()).toEqual(['montre']);
+    store.setOptionParameter('montre', 'SERIE', 'SN-1');
+    expect(store.optionsWithParameterErrors()).toEqual([]);
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([{ id: 'o1' }]);

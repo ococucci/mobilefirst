@@ -100,6 +100,9 @@ export const CUSTOMERS: MockCustomer[] = [
     score: 'vert',
     lines: [
       { msisdn: '0690400500', offerId: 'nb-200', offerLabel: 'Forfait 200 Go 5G', monthlyPrice: 34.99, isCard: false, simType: 'physique', options: ['international'], contractId: '2199207', iccid: '8933010000000000167' },
+      // Multi-SIM active avec 2 cartes (paramètre renseigné sur la ligne).
+      { msisdn: '0690400503', offerId: 'nb-100', offerLabel: 'Forfait 100 Go', monthlyPrice: 24.99, isCard: false, simType: 'physique',
+        options: ['multisim', 'securite'], contractId: '2199210', iccid: '8933010000000000191', optionParameters: { multisim: { FUOP_NbCartes: 'VF_2' } } },
       { msisdn: '0690400501', offerId: 'nb-10', offerLabel: 'Forfait 10 Go', monthlyPrice: 9.99, isCard: false, simType: 'esim', options: [], contractId: '2199208', iccid: '8933010000000000175' },
       // Ancienne offre retirée du catalogue ; la ligne porte aussi des services techniques.
       { msisdn: '0690400502', offerId: 'pro-50-ancien', offerLabel: 'Forfait Pro 50 Go (ancienne offre)', monthlyPrice: 27.99, isCard: false, simType: 'physique',
@@ -142,7 +145,12 @@ const INCOMPATIBLE: Record<string, string[]> = {
   'europe-plus': ['europe'],
   montre: ['multisim'],
 };
-const option = (id: string, price: number): OfferOption => ({ id, bscsId: OPTION_BSCS_IDS[id], label: LABELS[id], price, included: false, incompatibleOptions: INCOMPATIBLE[id] ?? [] });
+/** Paramètres des options (comme le bouchon du backend) : liste pour la Multi-SIM, saisie libre pour la montre. */
+const PARAMETERS: Record<string, OfferOption['parameters']> = {
+  multisim: [{ id: 'FUOP_NbCartes', description: 'Nombre de cartes SIM', value: 'VF_1', possibleValues: { VF_1: '1 carte', VF_2: '2 cartes' } }],
+  montre: [{ id: 'FUOP_SerieMontre', description: 'N° de série de la montre', value: null, possibleValues: {} }],
+};
+const option = (id: string, price: number): OfferOption => ({ id, bscsId: OPTION_BSCS_IDS[id], label: LABELS[id], price, included: false, incompatibleOptions: INCOMPATIBLE[id] ?? [], parameters: PARAMETERS[id] ?? [] });
 const included = (id: string): OfferOption => ({ ...option(id, 0), included: true });
 /** Remise Open ML décrite comme une promo : code et libellé. */
 const openMl = (monthlyDiscount: number) => ({

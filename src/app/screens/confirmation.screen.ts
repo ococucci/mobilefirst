@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { OrderApi, OrderRequest } from '../api/order.api';
 import { formatBank, formatDate, formatEuro, formatMsisdn, formatTokenAccount, formatVoie, maskIban } from '../domain/format';
 import { FLOW_LABELS, ProductRef, Screen, SIM_REASONS } from '../domain/models';
-import { changeService, hasOneOffPrice, levelLabel, requiresContract } from '../domain/rules';
+import { changeService, hasOneOffPrice, levelLabel, optionLabel, parameterValues, requiresContract } from '../domain/rules';
 import { OrderStore } from '../store/order.store';
 import { Page } from '../ui/page';
 import { run } from '../ui/run';
@@ -154,9 +154,11 @@ export class ConfirmationScreen {
     if (this.flow === 'forfait') cards.push(offerCard());
     if (this.flow === 'options') {
       const diff = s.optionsChange();
-      const names = (ids: string[]) => ids.map((id) => s.option(id)?.label ?? id).join(', ') || '—';
+      const names = (ids: string[]) => ids.map((id) => { const o = s.option(id); return o ? optionLabel(o, s.optionValues(o)) : id; }).join(', ') || '—';
       cards.push({ k: 'Options ajoutées', v: names(diff.added), edit: 'options' });
       cards.push({ k: 'Options retirées', v: names(diff.removed), s: `Variation ${diff.delta >= 0 ? '+' : '−'}${formatEuro(Math.abs(diff.delta))}/mois`, edit: 'options' });
+      const modified = s.modifiedOptions();
+      if (modified.length) cards.push({ k: 'Options modifiées', v: names(modified), edit: 'options' });
     }
     if (this.flow === 'sim') {
       cards.push({ k: 'Raison', v: SIM_REASONS.find((r) => r.id === d.simReason)?.label ?? '', edit: 'ligne' });
@@ -220,9 +222,16 @@ export class ConfirmationScreen {
     const p = s.selectedPromo();
     const promo: ProductRef | null = offer && p ? { id: p.id, bscsId: p.bscsId ?? null, libelle: p.label } : null;
     // Options proposées seulement : les autres options de la ligne (services techniques…) ne sont pas envoyées.
+    // Chaque option porte les valeurs retenues de ses paramètres (saisie, ligne ou catalogue).
+    const paramsOf = (id: string) => {
+      const o = s.option(id);
+      return o ? parameterValues(o, s.optionValues(o)) : null;
+    };
     const options: ProductRef[] = d.options.flatMap((id) => {
       const o = s.option(id);
-      return o ? [{ id, bscsId: o.bscsId ?? null, libelle: o.label }] : [];
+      if (!o) return [];
+      const parameters = paramsOf(id);
+      return [{ id, bscsId: o.bscsId ?? null, libelle: o.label, ...(parameters ? { parameters } : {}) }];
     });
     const base: OrderRequest = {
       flow: this.flow,
@@ -261,7 +270,7 @@ export class ConfirmationScreen {
         return { ...base, lineMsisdn: d.lineMsisdn, offer, promo, options, openMl: openMlOffer, openMlSponsor, openMlConditionsAccepted };
       case 'options':
         // Ajouts et retraits, tels qu'affichés au conseiller (le serveur les recalcule).
-        return { ...base, lineMsisdn: d.lineMsisdn, options, changeService: changeService(s.optionsChange(), s.optionsOffer()) };
+        return { ...base, lineMsisdn: d.lineMsisdn, options, changeService: changeService(s.optionsChange(), s.optionsOffer(), paramsOf, s.modifiedOptions()) };
       case 'sim':
         return { ...base, lineMsisdn: d.lineMsisdn, simReason: d.simReason, sim: { type: d.hardware.simType, iccid } };
     }

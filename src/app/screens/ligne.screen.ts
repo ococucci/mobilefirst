@@ -179,6 +179,7 @@ export class LigneScreen {
           }
         }
         d.options = [...line.options];
+        d.optionParameters = {};
         d.offerId = null;
         // Famille de l'offre actuelle si le catalogue est déjà chargé ; sinon l'écran Forfait la choisit au chargement.
         // Une ligne Card change d'offre pour un forfait : on ouvre sur une famille avec mensualité.
@@ -191,6 +192,7 @@ export class LigneScreen {
       }
       case 'options':
         d.options = [...line.options];
+        d.optionParameters = {};
         d.preparedFor = key;
         this.store.go('options');
         break;

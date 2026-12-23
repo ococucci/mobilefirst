@@ -4,7 +4,7 @@ import { CatalogApi } from '../api/catalog.api';
 import { CustomerApi } from '../api/customer.api';
 import { HardwareApi } from '../api/hardware.api';
 import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Promo, Score, Segmentation, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
-import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions } from '../domain/rules';
+import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions, optionParameterValues, optionParameterErrors } from '../domain/rules';
 
 export type CustomerStatus = 'connu' | 'controle' | 'cree';
 
@@ -69,6 +69,8 @@ export interface Draft {
   /** Remise choisie parmi celles de l'offre (null : la première). */
   promoId: string | null;
   options: string[];
+  /** Valeurs saisies des paramètres des options : identifiant d'option → (paramètre → valeur). */
+  optionParameters: Record<string, Record<string, string>>;
   openMl: OpenMlDraft;
   hardware: {
     simType: SimType;
@@ -100,6 +102,7 @@ const emptyDraft = (): Draft => ({
   offerId: null,
   promoId: null,
   options: [],
+  optionParameters: {},
   openMl: emptyOpenMl(),
   hardware: {
     simType: 'physique',
@@ -467,6 +470,42 @@ export class OrderStore {
     const offer = this.selectedOffer();
     if (!offer) return null;
     return monthly(offer, this.draft.options, this.draft.openMl.enabled && !!this.draft.openMl.valid, this.selectedPromo());
+  }
+
+  /** Valeurs retenues des paramètres d'une option (saisie, ligne, catalogue). */
+  optionValues(option: OfferOption): Record<string, string> {
+    const onLine = this.flow() === 'acquisition' ? null : this.selectedLine()?.optionParameters?.[option.id];
+    return optionParameterValues(option, this.draft.optionParameters[option.id], onLine);
+  }
+
+  /** Saisie d'un paramètre d'option. */
+  setOptionParameter(optionId: string, parameterId: string, value: string): void {
+    this.draft.optionParameters = { ...this.draft.optionParameters, [optionId]: { ...this.draft.optionParameters[optionId], [parameterId]: value } };
+  }
+
+  /** Options choisies (incluses comprises) dont un paramètre est à renseigner ou à corriger. */
+  optionsWithParameterErrors(): string[] {
+    const offer = this.optionsOffer();
+    if (!offer) return [];
+    return offer.options
+      .filter((o) => (o.included || this.draft.options.includes(o.id)) && o.parameters?.length)
+      .filter((o) => Object.keys(optionParameterErrors(o, this.optionValues(o))).length > 0)
+      .map((o) => o.id);
+  }
+
+  /** Modification d'options : options gardées dont un paramètre change par rapport à la ligne. */
+  modifiedOptions(): string[] {
+    const line = this.selectedLine();
+    const offer = this.optionsOffer();
+    if (!line || !offer) return [];
+    return offer.options
+      .filter((o) => o.parameters?.length && line.options.includes(o.id) && (o.included || this.draft.options.includes(o.id)))
+      .filter((o) => {
+        const before = optionParameterValues(o, undefined, line.optionParameters?.[o.id]);
+        const after = this.optionValues(o);
+        return Object.keys(after).some((k) => after[k] !== before[k]);
+      })
+      .map((o) => o.id);
   }
 
   optionsChange(): OptionsDiff {

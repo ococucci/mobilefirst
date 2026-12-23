@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FLOW_LABELS, SIM_REASONS } from '../domain/models';
 import { formatEuro, formatMsisdn } from '../domain/format';
-import { hasOneOffPrice, levelLabel, selectedOptions } from '../domain/rules';
+import { hasOneOffPrice, levelLabel, selectedOptions, optionLabel } from '../domain/rules';
 import { OrderStore } from '../store/order.store';
 
 interface Row {
@@ -95,7 +95,7 @@ export class Recap {
         rows.push({ k: flow === 'forfait' ? 'Nouvelle offre' : offer.label, v: flow === 'forfait' ? offer.label : tarif, cls: 'sep' });
         if (flow === 'forfait') rows.push({ k: 'Prix', v: tarif });
         for (const o of selectedOptions(offer, d.options)) {
-          rows.push({ k: o.label, v: o.included ? 'Incluse' : '+' + formatEuro(o.price) + '/mois' });
+          rows.push({ k: optionLabel(o, s.optionValues(o)), v: o.included ? 'Incluse' : '+' + formatEuro(o.price) + '/mois' });
         }
         if (b.total) rows.push({ k: 'Mensualité (options)', v: formatEuro(b.total) + '/mois' });
       } else if (offer && b) {
@@ -103,7 +103,7 @@ export class Recap {
         rows.push({ k: 'Niveau', v: levelLabel(offer.level) });
         if (flow === 'forfait') rows.push({ k: 'Prix', v: formatEuro(b.base) });
         for (const o of selectedOptions(offer, d.options)) {
-          rows.push({ k: o.label, v: o.included ? 'Incluse' : '+' + formatEuro(o.price) });
+          rows.push({ k: optionLabel(o, s.optionValues(o)), v: o.included ? 'Incluse' : '+' + formatEuro(o.price) });
         }
         if (b.openMl) {
           rows.push({ k: 'Remise Open ML', v: `−${formatEuro(b.openMl)}/mois, à vie` });

@@ -28,6 +28,8 @@ export interface ProductRef {
   id: string;
   bscsId: string | null;
   libelle: string | null;
+  /** Valeurs des paramètres d'une option. */
+  parameters?: ParameterValue[] | null;
 }
 
 /** Option d'une modification d'options : identifiant catalogue, identifiant BSCS et libellé. */
@@ -130,6 +132,8 @@ export interface Line {
   contractId?: string | null;
   /** Numéro (ICCID) de la carte SIM actuelle. */
   iccid?: string | null;
+  /** Valeurs actuelles des paramètres des options : identifiant d'option → (paramètre → valeur). */
+  optionParameters?: Record<string, Record<string, string>> | null;
 }
 
 /** Segmentation du client pour le catalogue : particulier (GP) ou entreprise (BUSINESS). */
@@ -174,6 +178,23 @@ export interface Offer {
   promos: Promo[];
 }
 
+/**
+ * Paramètre d'une option : liste déroulante si des valeurs sont proposées (identifiant envoyé → libellé affiché),
+ * saisie libre sinon. Une valeur par défaut peut être gardée telle quelle.
+ */
+export interface OptionParameter {
+  id: string;
+  description: string;
+  value?: string | null;
+  possibleValues?: Record<string, string> | null;
+}
+
+/** Valeur d'un paramètre d'option dans la commande (l'identifiant pour une liste). */
+export interface ParameterValue {
+  id: string;
+  value: string;
+}
+
 export interface OfferOption {
   id: string;
   /** Identifiant de l'option dans BSCS. */
@@ -187,6 +208,8 @@ export interface OfferOption {
    * L'incompatibilité vaut dans les deux sens, même si elle n'est déclarée que sur l'une des deux options.
    */
   incompatibleOptions: string[];
+  /** Paramètres à renseigner quand l'option est choisie. */
+  parameters?: OptionParameter[];
 }
 
 /** Remise Open ML d'une offre, décrite comme une promo : code et libellé affichés sur la vignette de l'offre. */

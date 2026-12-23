@@ -20,6 +20,7 @@ import {
   Promo,
   ChangeServiceDto,
   ChangeServiceOption,
+  ParameterValue,
 } from './models';
 
 export const digits = (value: string): string => value.replace(/\D/g, '');
@@ -308,13 +309,63 @@ export function optionsDiff(current: string[], selected: string[], offer: Propos
   return { added, removed, delta };
 }
 
-/** ChangeServiceDto d'un différentiel d'options : ajouts et retraits avec identifiant BSCS et libellé ; modify vide. */
-export function changeService(diff: OptionsDiff, offer: ProposedOptions | undefined): ChangeServiceDto {
-  const ref = (id: string): ChangeServiceOption => {
+/**
+ * ChangeServiceDto d'un différentiel d'options : ajouts (avec leurs paramètres), retraits, et options gardées dont un
+ * paramètre change (modify), avec identifiant BSCS et libellé.
+ */
+export function changeService(
+  diff: OptionsDiff,
+  offer: ProposedOptions | undefined,
+  parameters: (id: string) => ParameterValue[] | null = () => null,
+  modified: string[] = [],
+): ChangeServiceDto {
+  const ref = (id: string, withParameters: boolean): ChangeServiceOption => {
     const o = offer?.options.find((x) => x.id === id);
-    return { id, bscsId: o?.bscsId ?? null, libelle: o?.label ?? null };
+    const values = withParameters ? parameters(id) : null;
+    return { id, bscsId: o?.bscsId ?? null, libelle: o?.label ?? null, ...(values ? { parameters: values } : {}) };
   };
-  return { add: diff.added.map(ref), remove: diff.removed.map(ref), modify: [] };
+  return { add: diff.added.map((id) => ref(id, true)), remove: diff.removed.map((id) => ref(id, false)), modify: modified.map((id) => ref(id, true)) };
+}
+
+/**
+ * Valeurs retenues des paramètres d'une option : celle saisie, sinon celle de la ligne, sinon la valeur par défaut du
+ * catalogue ; chaîne vide si aucune.
+ */
+export function optionParameterValues(
+  option: OfferOption,
+  entered: Record<string, string> | undefined,
+  onLine: Record<string, string> | null | undefined,
+): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const p of option.parameters ?? []) {
+    values[p.id] = entered?.[p.id]?.trim() || onLine?.[p.id] || p.value || '';
+  }
+  return values;
+}
+
+/** Erreurs des paramètres d'une option, par paramètre : valeur vide, ou absente de la liste proposée. */
+export function optionParameterErrors(option: OfferOption, values: Record<string, string>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const p of option.parameters ?? []) {
+    const value = values[p.id];
+    const possible = p.possibleValues ?? {};
+    if (!value) errors[p.id] = `Renseignez « ${p.description} ».`;
+    else if (Object.keys(possible).length && !(value in possible)) errors[p.id] = `Choisissez « ${p.description} » dans la liste.`;
+  }
+  return errors;
+}
+
+/** Valeurs des paramètres au format de la commande ; null si l'option n'en a pas. */
+export function parameterValues(option: OfferOption, values: Record<string, string>): ParameterValue[] | null {
+  return option.parameters?.length ? option.parameters.map((p) => ({ id: p.id, value: values[p.id] ?? '' })) : null;
+}
+
+/** Libellé d'une option avec ses paramètres : « Multi-SIM (Nombre de cartes SIM : 2 cartes) ». */
+export function optionLabel(option: OfferOption, values: Record<string, string>): string {
+  const shown = (option.parameters ?? [])
+    .map((p) => `${p.description} : ${p.possibleValues?.[values[p.id]] ?? values[p.id] ?? ''}`)
+    .join(', ');
+  return shown ? `${option.label} (${shown})` : option.label;
 }
 
 export interface StepDef {

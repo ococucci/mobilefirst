@@ -2,13 +2,15 @@ import { Component, inject, signal } from '@angular/core';
 import { formatEuro, formatMsisdn } from '../domain/format';
 import { OrderStore } from '../store/order.store';
 import { CustomerBanner } from '../ui/customer-banner';
+import { focusFirstError } from '../ui/field-error';
+import { OptionParameters } from '../ui/option-parameters';
 import { Page } from '../ui/page';
 import { run } from '../ui/run';
 
 /** Écran 3d : ajout ou retrait d'options sur une ligne existante. */
 @Component({
   selector: 'app-options',
-  imports: [Page, CustomerBanner],
+  imports: [OptionParameters, Page, CustomerBanner],
   template: `
     @let d = store.draft;
     @let line = store.selectedLine();
@@ -43,6 +45,9 @@ import { run } from '../ui/run';
             @if (!o.included) { <span class="price">+{{ euro(o.price) }}/mois</span> }
             <input type="checkbox" [disabled]="o.included || !!blocker" [checked]="checked" (change)="setOption(o.id, $any($event.target).checked)" />
           </label>
+          @if (checked && o.parameters?.length) {
+            <app-option-parameters [option]="o" [showErrors]="submitted()" />
+          }
         } @empty {
           <p class="muted">Aucune option n'est proposée avec l'offre actuelle de cette ligne.</p>
         }
@@ -62,6 +67,7 @@ export class OptionsScreen {
     void run(this.loadingOffers, async () => void (await this.store.loadEligibleOptions()));
   }
   protected readonly error = signal<string | null>(null);
+  protected readonly submitted = signal(false);
   protected readonly fmt = formatMsisdn;
   protected readonly euro = formatEuro;
 
@@ -72,9 +78,12 @@ export class OptionsScreen {
   }
 
   next(): void {
+    this.submitted.set(true);
+    // Paramètres des options choisies à renseigner : affichés en rouge.
+    if (this.store.optionsWithParameterErrors().length) return focusFirstError();
     const diff = this.store.optionsChange();
-    if (!diff.added.length && !diff.removed.length) {
-      this.error.set('Ajoutez ou retirez au moins une option.');
+    if (!diff.added.length && !diff.removed.length && !this.store.modifiedOptions().length) {
+      this.error.set('Ajoutez, retirez ou modifiez au moins une option.');
       return;
     }
     this.store.go('confirmation');
