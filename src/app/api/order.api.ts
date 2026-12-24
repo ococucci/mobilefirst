@@ -9,6 +9,8 @@ export interface OrderRequest {
   flow: Flow;
   customerId: string;
   lineMsisdn?: string | null;
+  /** Numéro saisi pour rechercher le client (chiffres seuls), sur tous les parcours ; peut différer de lineMsisdn. */
+  searchMsisdn?: string | null;
   holder?: Identity;
   billingAddress?: Address;
   number?:

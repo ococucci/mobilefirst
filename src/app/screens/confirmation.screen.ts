@@ -236,6 +236,7 @@ export class ConfirmationScreen {
     const base: OrderRequest = {
       flow: this.flow,
       customerId: s.customer()?.id ?? '',
+      searchMsisdn: s.searchMsisdn() || null,
       contractRef: d.confirm.contractRef,
       contractSigned: d.confirm.signed,
       cgvAccepted: d.confirm.cgv,
