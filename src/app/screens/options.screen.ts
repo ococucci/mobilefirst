@@ -26,6 +26,7 @@ import { run } from '../ui/run';
           option cochée est grisée : décochez d'abord l'option qui la bloque.
         </p>
         @let blocked = store.blockedOptions();
+        @let modified = store.modifiedOptions();
         @if (loadingOffers()) {
           <p class="msg loading" role="status"><span class="spinner"></span> Chargement des options de l'offre (catalogue)…</p>
         } @else {
@@ -39,6 +40,7 @@ import { run } from '../ui/run';
               @if (blocker) { <span class="incompatible">Incompatible avec {{ blocker }}</span> }
             </span>
             @if (o.included) { <span class="badge green">Incluse</span> }
+            @else if (active && checked && modified.includes(o.id)) { <span class="badge orange">À modifier</span> }
             @else if (active && checked) { <span class="badge green">Active</span> }
             @else if (!active && checked) { <span class="badge orange">À ajouter</span> }
             @else if (active && !checked) { <span class="badge soft">À retirer</span> }
