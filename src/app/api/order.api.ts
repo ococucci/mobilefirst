@@ -1,8 +1,8 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Address, ChangeServiceDto, OpenMl, Flow, IbanToken, Identity, ProductRef, SimType, Sponsor } from '../domain/models';
-import { APP_CONFIG, DEFAULT_CONTRACT_DOWNLOAD_DELAYS_MS } from '../config';
+import { APP_CONFIG } from '../config';
 
 /** Corps commun à POST /contracts et POST /orders ; les champs utiles dépendent de la demande. */
 export interface OrderRequest {
@@ -50,8 +50,7 @@ export interface CreatedOrder {
 @Injectable({ providedIn: 'root' })
 export class OrderApi {
   private readonly http = inject(HttpClient);
-  private readonly config = inject(APP_CONFIG);
-  private readonly api = this.config.apiUrl;
+  private readonly api = inject(APP_CONFIG).apiUrl;
 
   /** Enregistre le mandat SEPA (api IML) et renvoie l'information bancaire tokenisée. */
   storeMandate(holder: string, iban: string): Promise<IbanToken> {
@@ -64,26 +63,8 @@ export class OrderApi {
     return res.documentId;
   }
 
-  /**
-   * PDF du contrat stocké. Il vient d'être généré et son stockage peut ne pas être terminé : premier appel après un
-   * court délai, puis nouveaux essais tant que le document est absent (404, 409, 425), vide ou en erreur serveur
-   * (5xx, réseau). Les autres erreurs (400, 401, 403…) sont renvoyées tout de suite.
-   */
-  async downloadContract(documentId: string): Promise<Blob> {
-    const delays = this.config.contractDownloadDelaysMs ?? DEFAULT_CONTRACT_DOWNLOAD_DELAYS_MS;
-    let lastError: unknown = new Error('Contrat indisponible.');
-    for (const delay of delays.length ? delays : [0]) {
-      await wait(delay);
-      try {
-        const pdf = await firstValueFrom(this.http.get(`${this.api}/contracts/${documentId}`, { responseType: 'blob' }));
-        if (pdf.size > 0) return pdf;
-        lastError = new Error('Contrat vide.');
-      } catch (e) {
-        if (!(e instanceof HttpErrorResponse) || !isNotYetAvailable(e.status)) throw e;
-        lastError = e;
-      }
-    }
-    throw lastError;
+  downloadContract(documentId: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.api}/contracts/${documentId}`, { responseType: 'blob' }));
   }
 
   create(request: OrderRequest): Promise<CreatedOrder> {
@@ -96,11 +77,4 @@ export class OrderApi {
     );
     return res.reference;
   }
-}
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/** Document pas encore disponible : absent, en conflit, trop tôt, erreur serveur ou réseau (statut 0). */
-function isNotYetAvailable(status: number): boolean {
-  return status === 0 || status === 404 || status === 409 || status === 425 || status >= 500;
 }

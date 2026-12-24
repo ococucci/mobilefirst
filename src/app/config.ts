@@ -12,15 +12,7 @@ export interface AppConfig {
    * « /api/v1 » remplacé par « /actuator/health » (ex. https://api.exemple.fr/actuator/health).
    */
   healthUrl?: string;
-  /**
-   * Attentes (ms) avant chaque tentative de GET /contracts/{documentId} : le contrat vient d'être stocké et peut ne
-   * pas être encore disponible. La première est le délai avant le premier appel, les suivantes avant chaque nouvel
-   * essai (document absent ou erreur serveur). Par défaut : [500, 1000, 2000, 3000].
-   */
-  contractDownloadDelaysMs?: number[];
 }
-
-export const DEFAULT_CONTRACT_DOWNLOAD_DELAYS_MS = [500, 1000, 2000, 3000];
 
 export const DEFAULT_CONFIG: AppConfig = { backend: 'api', apiUrl: '/api/v1' };
 
