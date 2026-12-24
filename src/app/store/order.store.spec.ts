@@ -134,6 +134,32 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     expect(store.optionsWithParameterErrors()).toEqual([]);
   });
 
+  it('paramètre en saisie libre : valeur changée = option modifiée ; champ vidé = à renseigner, pas l’ancienne valeur', async () => {
+    store.chooseFlow('options');
+    store.customer.set({ id: 'CL-1' } as never);
+    store.lines.set([{ msisdn: '0690400504', offerId: 'nb-100', offerLabel: 'Forfait 100 Go', monthlyPrice: 24.99, isCard: false,
+      simType: 'physique', options: ['montre'], optionParameters: { montre: { SERIE: 'SN-OLD' } } }]);
+    store.draft.lineMsisdn = '0690400504';
+    store.draft.options = ['montre'];
+    const montre = { id: 'montre', bscsId: '304', label: 'Montre', price: 5, included: false, incompatibleOptions: [],
+      parameters: [{ id: 'SERIE', description: 'N° de série', value: null, possibleValues: {} }] };
+    const load = store.loadEligibleOptions();
+    http.expectOne((r) => r.url.endsWith('/eligibleOptions/nb-100')).flush([montre]);
+    await load;
+
+    expect(store.optionValues(montre)).toEqual({ SERIE: 'SN-OLD' });
+    expect(store.modifiedOptions()).toEqual([]);
+    store.setOptionParameter('montre', 'SERIE', 'SN-NEW');
+    expect(store.modifiedOptions()).toEqual(['montre']);
+    // Champ vidé par le conseiller : il reste vide (à renseigner), il ne reprend pas la valeur de la ligne.
+    store.setOptionParameter('montre', 'SERIE', '');
+    expect(store.optionValues(montre)).toEqual({ SERIE: '' });
+    expect(store.optionsWithParameterErrors()).toEqual(['montre']);
+    // Retour à la valeur de la ligne : plus de modification.
+    store.setOptionParameter('montre', 'SERIE', 'SN-OLD');
+    expect(store.modifiedOptions()).toEqual([]);
+  });
+
   it('catalogue, terminaux et numéros : un seul appel, même au retour sur l’écran', async () => {
     const first = store.loadCatalog();
     http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP').flush([{ id: 'o1' }]);

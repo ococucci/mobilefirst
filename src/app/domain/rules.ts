@@ -328,8 +328,8 @@ export function changeService(
 }
 
 /**
- * Valeurs retenues des paramètres d'une option : celle saisie, sinon celle de la ligne, sinon la valeur par défaut du
- * catalogue ; chaîne vide si aucune.
+ * Valeurs retenues des paramètres d'une option : celle saisie (même vide), sinon celle de la ligne, sinon la valeur
+ * par défaut du catalogue ; chaîne vide si aucune.
  */
 export function optionParameterValues(
   option: OfferOption,
@@ -338,7 +338,9 @@ export function optionParameterValues(
 ): Record<string, string> {
   const values: Record<string, string> = {};
   for (const p of option.parameters ?? []) {
-    values[p.id] = entered?.[p.id]?.trim() || onLine?.[p.id] || p.value || '';
+    // Une saisie, même vide (champ effacé par le conseiller), prime sur la valeur de la ligne et celle du catalogue.
+    const typed = entered?.[p.id];
+    values[p.id] = typed !== undefined ? typed.trim() : onLine?.[p.id] || p.value || '';
   }
   return values;
 }
