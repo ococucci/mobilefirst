@@ -40,7 +40,7 @@ describe('App', () => {
     expect(errors.message()).toContain('injoignable');
   });
 
-  it('« Annuler la commande » : absent sur Nouvelle demande vide, présent dès qu’une commande est commencée, puis réinitialise', async () => {
+  it('« Annuler la commande » : sur Nouvelle demande seulement une fois la demande choisie, puis réinitialise', async () => {
     const { fixture, http } = await start();
     http.expectOne('/actuator/health').flush({ status: 'UP' });
     const el = fixture.nativeElement as HTMLElement;
@@ -48,7 +48,11 @@ describe('App', () => {
     const cancel = () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Annuler la commande'));
     expect(cancel()).toBeUndefined();
 
+    // Client trouvé par la recherche, sans demande choisie : pas de commande à annuler.
     store.customer.set({ id: 'CL-1', type: 'GP', identity: {}, lines: [] } as never);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(cancel()).toBeUndefined();
     store.chooseFlow('options');
     store.draft.lineMsisdn = '0690123456';
     // Retour sur Nouvelle demande avec une commande en cours : le bouton est proposé.
