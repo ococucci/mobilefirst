@@ -383,6 +383,15 @@ export class OrderStore {
     this.flow.set(flow);
   }
 
+  /** Nombre de commandes abandonnées par le conseiller (« Annuler la commande ») : les écrans affichés repartent de zéro. */
+  readonly cancellations = signal(0);
+
+  /** Abandon de la commande par le conseiller : tout est réinitialisé, y compris l'écran affiché. */
+  cancel(): void {
+    this.reset();
+    this.cancellations.update((n) => n + 1);
+  }
+
   reset(): void {
     this.draft = emptyDraft();
     this.forgetLines();

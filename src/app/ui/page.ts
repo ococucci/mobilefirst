@@ -78,6 +78,6 @@ export class Page {
   /** Abandon confirmé : tout est oublié et on revient à l'écran Nouvelle demande. */
   protected cancel(): void {
     this.confirming.set(false);
-    this.store.reset();
+    this.store.cancel();
   }
 }

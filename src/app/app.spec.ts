@@ -87,6 +87,43 @@ describe('App', () => {
     expect(cancel()).toBeUndefined();
   });
 
+  it('annuler depuis Nouvelle demande : le client affiché disparaît, Continuer n’est plus possible', async () => {
+    const { fixture, http } = await start();
+    http.expectOne('/actuator/health').flush({ status: 'UP' });
+    const el = fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(OrderStore);
+    const input = el.querySelector('#msisdn') as HTMLInputElement;
+    input.value = '0690123456';
+    input.dispatchEvent(new Event('input'));
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Rechercher le client'))!.click();
+    http.expectOne((r) => r.url.endsWith('/customers')).flush({
+      id: 'CL-1', type: 'GP', score: 'vert', lines: [],
+      identity: { civilite: 'Mme', nom: 'Test', prenom: 'Anne', dateNaissance: '1980-01-01', pieceType: 'CNI', pieceNumero: '12AB34567' },
+      address: { numeroVoie: '1', nomVoie: 'rue A', codePostal: '97100', commune: 'Basse-Terre', territoire: 'GUADELOUPE', complement: '' },
+    });
+    await fixture.whenStable();
+    // Commande commencée puis retour sur Nouvelle demande.
+    store.chooseFlow('forfait');
+    store.go('demande');
+    await fixture.whenStable();
+    store.go('identification');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const continuer = () => [...el.querySelectorAll('app-page button')].find((b) => b.textContent?.trim().startsWith('Continuer')) as HTMLButtonElement;
+    expect(continuer().disabled).toBe(false);
+
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Annuler la commande'))!.click();
+    fixture.detectChanges();
+    [...el.querySelectorAll('.modal button')].find((b) => b.textContent?.includes('Annuler la commande'))!.dispatchEvent(new Event('click'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(store.customer()).toBeNull();
+    expect(el.textContent).not.toContain('Client connu');
+    expect((el.querySelector('#msisdn') as HTMLInputElement).value).toBe('');
+    expect(continuer().disabled).toBe(true);
+  });
+
   it('nouvelle recherche sur un autre client : la commande en cours est réinitialisée ; même client : elle est gardée', async () => {
     const { fixture, http } = await start();
     http.expectOne('/actuator/health').flush({ status: 'UP' });

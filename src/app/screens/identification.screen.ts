@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CustomerApi } from '../api/customer.api';
 import { formatAddress, formatDate, formatMsisdn } from '../domain/format';
@@ -176,6 +176,24 @@ export class IdentificationScreen {
     const status = this.store.customerStatus();
     const score = this.store.score();
     if (customer && status && score) this.result.set({ customer, status, score });
+    // Commande annulée alors que cet écran est affiché : il n'est pas recréé, on vide donc aussi sa saisie et le
+    // client affiché (sinon « Continuer » mènerait à une demande sans client).
+    const cancellations = this.store.cancellations();
+    effect(() => {
+      if (this.store.cancellations() === cancellations) return;
+      untracked(() => this.clear());
+    });
+  }
+
+  private clear(): void {
+    this.msisdn = '';
+    this.identity = emptyIdentity();
+    this.address = emptyAddress();
+    this.result.set(null);
+    this.duplicate.set(null);
+    this.submitted.set(false);
+    this.error.set(null);
+    this.mode.set('search');
   }
 
   protected canContinue(): boolean {
