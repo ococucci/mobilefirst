@@ -52,9 +52,13 @@ export class Page {
 
   private readonly store = inject(OrderStore);
 
-  /** Rien à annuler sur l'écran Nouvelle demande (premier écran de la prise de commande). */
+  /**
+   * Partout dès qu'une commande est commencée. Sur l'écran Nouvelle demande, seulement si un client est déjà identifié
+   * ou une demande choisie (retour sur cet écran en cours de commande) : sinon il n'y a rien à annuler.
+   */
   protected cancellable(): boolean {
-    return this.store.screen() !== 'identification';
+    const s = this.store;
+    return s.screen() !== 'identification' || s.customer() !== null || s.flow() !== null;
   }
 
   /** Fenêtre de confirmation de l'abandon de la commande. */
