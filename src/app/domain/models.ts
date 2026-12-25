@@ -139,6 +139,9 @@ export interface Line {
 /** Segmentation du client pour le catalogue : particulier (GP) ou entreprise (BUSINESS). */
 export type Segmentation = 'GP' | 'BUSINESS';
 
+/** Scoring du client transmis au catalogue (le score vert, orange, rouge de l'application donne GREEN, ORANGE, RED). */
+export type Scoring = 'WHITE' | 'GREEN' | 'ORANGE' | 'RED' | 'BLACK';
+
 export interface Customer {
   id: string;
   type: 'GP' | 'PRO';

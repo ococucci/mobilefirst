@@ -21,6 +21,7 @@ import {
   ChangeServiceDto,
   ChangeServiceOption,
   ParameterValue,
+  Scoring,
 } from './models';
 
 export const digits = (value: string): string => value.replace(/\D/g, '');
@@ -360,6 +361,16 @@ export function optionParameterErrors(option: OfferOption, values: Record<string
 /** Valeurs des paramètres au format de la commande ; null si l'option n'en a pas. */
 export function parameterValues(option: OfferOption, values: Record<string, string>): ParameterValue[] | null {
   return option.parameters?.length ? option.parameters.map((p) => ({ id: p.id, value: values[p.id] ?? '' })) : null;
+}
+
+/** Scoring transmis au catalogue pour un score de l'application : vert → GREEN, orange → ORANGE, rouge → RED. */
+export function scoringOf(score: Score | null | undefined): Scoring | null {
+  switch (score) {
+    case 'vert': return 'GREEN';
+    case 'orange': return 'ORANGE';
+    case 'rouge': return 'RED';
+    default: return null;
+  }
 }
 
 /** Libellé d'une option avec ses paramètres : « Multi-SIM (Nombre de cartes SIM : 2 cartes) ». */

@@ -94,6 +94,25 @@ describe('OrderStore : appels faits une seule fois par commande', () => {
     await gp;
   });
 
+  it('catalogue et offres compatibles : scoring envoyé (vert → GREEN, orange → ORANGE) ; nouvel appel s’il change', async () => {
+    store.customer.set({ id: 'CL-101', type: 'GP', company: { raisonSociale: null } } as never);
+    store.score.set('orange');
+    expect(store.scoring()).toBe('ORANGE');
+    const orange = store.loadCatalog();
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP&scoring=ORANGE').flush([{ id: 'o1' }]);
+    await orange;
+    store.score.set('vert');
+    const vert = store.loadCatalog();
+    http.expectOne('/api/v1/catalog/offers?territoire=GUADELOUPE&segmentation=GP&scoring=GREEN').flush([{ id: 'v1' }]);
+    await vert;
+    store.lines.set([{ msisdn: '0690123456', offerId: 'bl-20', offerLabel: 'Forfait bloqué 20 Go', monthlyPrice: 15.99, isCard: false,
+      simType: 'physique', options: [] }]);
+    store.draft.lineMsisdn = '0690123456';
+    const eligible = store.loadEligibleOffers();
+    http.expectOne('/api/v1/eligibleOffers/bl-20?territoire=GUADELOUPE&segmentation=GP&scoring=GREEN').flush([]);
+    await eligible;
+  });
+
   it('client du SI avec des champs null : identité et adresse sans null dans la commande', () => {
     store.identify({ id: 'CL-9', type: 'GP', identity: { civilite: 'Mme', nom: 'Dupont', prenom: 'Marie', email: null, mobileContact: null },
       address: { numeroVoie: null, nomVoie: 'DE PLIANE', codePostal: '97190', commune: 'LE GOSIER', territoire: null, complement: null } } as never,

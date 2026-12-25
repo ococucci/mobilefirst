@@ -3,8 +3,8 @@ import { ApiErrors } from '../api/api-base';
 import { CatalogApi } from '../api/catalog.api';
 import { CustomerApi } from '../api/customer.api';
 import { HardwareApi } from '../api/hardware.api';
-import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Promo, Score, Segmentation, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
-import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions, optionParameterValues, optionParameterErrors } from '../domain/rules';
+import { Address, Customer, FamilyId, Flow, IbanToken, Identity, Line, Offer, OfferOption, OrderResult, Promo, Score, Scoring, Segmentation, Screen, SimType, Terminal, TerminalColor } from '../domain/models';
+import { acquisitionCashDue, blockedOptions, monthly, oneOffPrice, MonthlyBreakdown, optionsDiff, OptionsDiff, simChangeFee, stepsFor, territoireFromCodePostal, terminalPrice, hasPriceFor, catalogArea, ProposedOptions, optionParameterValues, optionParameterErrors, scoringOf } from '../domain/rules';
 
 export type CustomerStatus = 'connu' | 'controle' | 'cree';
 
@@ -185,12 +185,13 @@ export class OrderStore {
     // (adresse de facturation modifiée à l'étape Client), sinon il reste en cache pour la commande.
     const area = catalogArea(this.territoire());
     const segmentation = this.segmentation();
-    const key = `${area}|${segmentation}`;
+    const scoring = this.scoring();
+    const key = `${area}|${segmentation}|${scoring}`;
     if (key !== this.offersTerritoire) {
       this.loads.delete('offers');
       this.offersTerritoire = key;
     }
-    return this.once('offers', () => this.catalogApi.offers(area, segmentation), (v) => this.offers.set(v));
+    return this.once('offers', () => this.catalogApi.offers(area, segmentation, scoring), (v) => this.offers.set(v));
   }
 
   /**
@@ -205,13 +206,14 @@ export class OrderStore {
     }
     const area = catalogArea(this.territoire());
     const segmentation = this.segmentation();
-    const key = `${current}|${area}|${segmentation}`;
+    const scoring = this.scoring();
+    const key = `${current}|${area}|${segmentation}|${scoring}`;
     if (key !== this.eligibleKey) {
       this.loads.delete('eligible');
       this.eligibleKey = key;
       this.eligibleOffers.set([]);
     }
-    return this.once('eligible', () => this.catalogApi.eligibleOffers(current, area, segmentation), (v) => this.eligibleOffers.set(v));
+    return this.once('eligible', () => this.catalogApi.eligibleOffers(current, area, segmentation, scoring), (v) => this.eligibleOffers.set(v));
   }
 
   /** Modification d'options : options proposées pour l'offre actuelle de la ligne, rappelées si la ligne change d'offre. */
@@ -543,6 +545,11 @@ export class OrderStore {
   }
 
   /** Segmentation du client pour le catalogue : BUSINESS pour une entreprise, GP sinon. */
+  /** Scoring transmis au catalogue : score vert, orange, rouge → GREEN, ORANGE, RED ; null si le client n'est pas scoré. */
+  scoring(): Scoring | null {
+    return scoringOf(this.score());
+  }
+
   segmentation(): Segmentation {
     const c = this.customer();
     return c?.type === 'PRO' || !!c?.company?.raisonSociale?.trim() ? 'BUSINESS' : 'GP';

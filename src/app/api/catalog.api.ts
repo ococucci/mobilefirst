@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Country, DonorOperator, Offer, OfferOption, PortabilityEligibility, Segmentation } from '../domain/models';
+import { Country, DonorOperator, Offer, OfferOption, PortabilityEligibility, Scoring, Segmentation } from '../domain/models';
 import { APP_CONFIG } from '../config';
 
 /** Résultat de la recherche du sponsor Open ML (api RHOC). */
@@ -15,11 +15,12 @@ export interface SponsorResult {
   tokenId?: string | null;
 }
 
-/** Paramètres du catalogue : territoire et segmentation, s'ils sont connus. */
-function catalogParams(territoire?: string, segmentation?: Segmentation): Record<string, string> {
+/** Paramètres du catalogue : territoire, segmentation et scoring, s'ils sont connus. */
+function catalogParams(territoire?: string, segmentation?: Segmentation, scoring?: Scoring | null): Record<string, string> {
   const params: Record<string, string> = {};
   if (territoire) params['territoire'] = territoire;
   if (segmentation) params['segmentation'] = segmentation;
+  if (scoring) params['scoring'] = scoring;
   return params;
 }
 
@@ -31,16 +32,16 @@ export class CatalogApi {
 
   /**
    * Offres vendables sur le territoire de l'adresse du client (toutes si le territoire n'est pas connu) et pour sa
-   * segmentation (GP ou BUSINESS), avec leurs options, leurs remises et l'éligibilité Open ML.
+   * segmentation (GP ou BUSINESS) et son scoring, avec leurs options, leurs remises et l'éligibilité Open ML.
    */
-  offers(territoire?: string, segmentation?: Segmentation): Promise<Offer[]> {
-    const params = catalogParams(territoire, segmentation);
+  offers(territoire?: string, segmentation?: Segmentation, scoring?: Scoring | null): Promise<Offer[]> {
+    const params = catalogParams(territoire, segmentation, scoring);
     return firstValueFrom(this.http.get<Offer[]>(`${this.api}/catalog/offers`, { params }));
   }
 
   /** Offres compatibles avec l'offre actuelle d'une ligne (changement de forfait), pour le territoire et la segmentation. */
-  eligibleOffers(currentOfferId: string, territoire?: string, segmentation?: Segmentation): Promise<Offer[]> {
-    const params = catalogParams(territoire, segmentation);
+  eligibleOffers(currentOfferId: string, territoire?: string, segmentation?: Segmentation, scoring?: Scoring | null): Promise<Offer[]> {
+    const params = catalogParams(territoire, segmentation, scoring);
     return firstValueFrom(this.http.get<Offer[]>(`${this.api}/eligibleOffers/${encodeURIComponent(currentOfferId)}`, { params }));
   }
 
