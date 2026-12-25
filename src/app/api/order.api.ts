@@ -34,6 +34,8 @@ export interface OrderRequest {
   terminal?: { id: string; colorId: string; imei: string } | null;
   /** Information bancaire tokenisée du mandat (renvoyée par POST /sepa-mandates). */
   ibanToken?: IbanToken | null;
+  /** Titulaire du compte bancaire saisi avec l'IBAN (obligatoire avec le mandat SEPA ; peut différer de holder). */
+  ibanHolder?: string | null;
   simReason?: string | null;
   contractRef?: string | null;
   contractSigned?: boolean;

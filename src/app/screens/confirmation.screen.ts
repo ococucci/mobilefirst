@@ -265,6 +265,8 @@ export class ConfirmationScreen {
             ? { id: d.hardware.terminalId, colorId: d.hardware.terminalColorId, imei: d.hardware.imei }
             : null,
           ibanToken: card ? null : d.sepa.ibanToken,
+          // Titulaire du compte saisi avec l'IBAN (peut différer du titulaire de la ligne).
+          ibanHolder: card ? null : d.sepa.holder.trim() || null,
         };
       }
       case 'forfait':
